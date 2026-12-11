@@ -5,150 +5,175 @@
  "count": 429,
  "raw_listings": 534,
  "tiers": {
-  "Hot": 10,
-  "Warm": 121,
-  "Cold": 298
+  "Hot": 83,
+  "Warm": 187,
+  "Cold": 159
  },
  "trait_counts": {
-  "school": 162,
-  "codes": 402,
-  "edu": 246,
-  "virtual": 17,
-  "capacity": 21
+  "school": 156,
+  "academics": 35,
+  "nonverbal": 8,
+  "behavioral": 80,
+  "edu": 239
  },
- "top20_cutoff_score": 3,
+ "signal_counts": {
+  "virtual": 16,
+  "capacity": 20,
+  "target_community": 157,
+  "recent": 85,
+  "has_site": 48,
+  "has_social": 96
+ },
+ "community_counts": {
+  "hispanic": 133,
+  "korean": 17,
+  "vietnamese": 10,
+  "south_asian": 2
+ },
+ "community_label": {
+  "hispanic": "Hispanic / Spanish-speaking",
+  "korean": "Korean",
+  "vietnamese": "Vietnamese",
+  "south_asian": "South Asian"
+ },
+ "target_communities": [
+  "hispanic",
+  "korean",
+  "south_asian",
+  "vietnamese"
+ ],
  "located": {
   "zip": 333,
-  "rc_guess": 88,
+  "rc_guess": 87,
   "out_of_state": 2,
-  "none": 6
+  "none": 7
  },
  "by_rc": {
-  "Orange County": {
-   "total": 162,
-   "Hot": 6,
-   "Warm": 54,
-   "Cold": 102
-  },
-  "North LA County": {
-   "total": 133,
-   "Hot": 4,
-   "Warm": 44,
-   "Cold": 85
-  },
-  "San Diego": {
-   "total": 119,
-   "Hot": 4,
-   "Warm": 34,
-   "Cold": 81
-  },
-  "Eastern LA": {
-   "total": 137,
-   "Hot": 3,
+  "East Bay": {
+   "total": 102,
+   "Hot": 22,
    "Warm": 43,
-   "Cold": 91
+   "Cold": 37
   },
   "Frank Lanterman": {
-   "total": 126,
-   "Hot": 4,
-   "Warm": 37,
-   "Cold": 85
-  },
-  "Harbor": {
    "total": 124,
-   "Hot": 3,
-   "Warm": 41,
-   "Cold": 80
-  },
-  "San Gabriel/Pomona": {
-   "total": 137,
-   "Hot": 4,
-   "Warm": 39,
-   "Cold": 94
+   "Hot": 25,
+   "Warm": 52,
+   "Cold": 47
   },
   "Inland": {
-   "total": 145,
-   "Hot": 2,
-   "Warm": 42,
-   "Cold": 101
+   "total": 144,
+   "Hot": 27,
+   "Warm": 56,
+   "Cold": 61
+  },
+  "Orange County": {
+   "total": 162,
+   "Hot": 41,
+   "Warm": 63,
+   "Cold": 58
   },
   "Tri Counties": {
-   "total": 75,
-   "Hot": 3,
-   "Warm": 26,
-   "Cold": 46
+   "total": 74,
+   "Hot": 18,
+   "Warm": 35,
+   "Cold": 21
   },
   "Westside": {
-   "total": 126,
-   "Hot": 3,
-   "Warm": 35,
-   "Cold": 88
+   "total": 125,
+   "Hot": 23,
+   "Warm": 56,
+   "Cold": 46
   },
-  "Kern": {
-   "total": 73,
-   "Hot": 1,
-   "Warm": 17,
+  "San Diego": {
+   "total": 116,
+   "Hot": 30,
+   "Warm": 51,
+   "Cold": 35
+  },
+  "North LA County": {
+   "total": 132,
+   "Hot": 28,
+   "Warm": 60,
+   "Cold": 44
+  },
+  "Harbor": {
+   "total": 123,
+   "Hot": 27,
+   "Warm": 57,
+   "Cold": 39
+  },
+  "Eastern LA": {
+   "total": 136,
+   "Hot": 29,
+   "Warm": 58,
+   "Cold": 49
+  },
+  "San Gabriel/Pomona": {
+   "total": 136,
+   "Hot": 28,
+   "Warm": 53,
    "Cold": 55
   },
   "South Central LA": {
-   "total": 110,
-   "Hot": 3,
-   "Warm": 31,
-   "Cold": 76
+   "total": 109,
+   "Hot": 24,
+   "Warm": 40,
+   "Cold": 45
+  },
+  "Kern": {
+   "total": 72,
+   "Hot": 14,
+   "Warm": 29,
+   "Cold": 29
+  },
+  "North Bay": {
+   "total": 74,
+   "Hot": 16,
+   "Warm": 26,
+   "Cold": 32
+  },
+  "Alta California": {
+   "total": 88,
+   "Hot": 17,
+   "Warm": 37,
+   "Cold": 34
   },
   "Golden Gate": {
    "total": 80,
-   "Hot": 1,
-   "Warm": 23,
-   "Cold": 56
-  },
-  "North Bay": {
-   "total": 75,
-   "Hot": 1,
-   "Warm": 21,
-   "Cold": 53
-  },
-  "East Bay": {
-   "total": 103,
-   "Hot": 0,
-   "Warm": 32,
-   "Cold": 71
-  },
-  "Alta California": {
-   "total": 89,
-   "Hot": 0,
-   "Warm": 20,
-   "Cold": 69
-  },
-  "Central Valley": {
-   "total": 77,
-   "Hot": 0,
-   "Warm": 21,
-   "Cold": 56
+   "Hot": 16,
+   "Warm": 31,
+   "Cold": 33
   },
   "San Andreas": {
    "total": 77,
-   "Hot": 0,
-   "Warm": 23,
-   "Cold": 54
+   "Hot": 12,
+   "Warm": 37,
+   "Cold": 28
   },
-  "Valley Mountain": {
-   "total": 51,
-   "Hot": 0,
-   "Warm": 11,
-   "Cold": 40
+  "Central Valley": {
+   "total": 77,
+   "Hot": 14,
+   "Warm": 31,
+   "Cold": 32
   },
   "Far Northern": {
    "total": 49,
-   "Hot": 0,
-   "Warm": 12,
-   "Cold": 37
+   "Hot": 11,
+   "Warm": 16,
+   "Cold": 22
   },
   "Redwood Coast": {
    "total": 49,
-   "Hot": 0,
-   "Warm": 15,
-   "Cold": 34
+   "Hot": 11,
+   "Warm": 23,
+   "Cold": 15
+  },
+  "Valley Mountain": {
+   "total": 50,
+   "Hot": 8,
+   "Warm": 24,
+   "Cold": 18
   }
  },
  "regional_centers": {
@@ -282,28 +307,28 @@
  "traits": [
   {
    "k": "school",
-   "label": "School-age client focus",
-   "rule": "Bio mentions children, youth, teens, students or school age."
+   "label": "Serves school-age kids",
+   "rule": "Bio mentions children, youth, teens, students, school age, K-12 or transition-age."
   },
   {
-   "k": "codes",
-   "label": "Active service codes (099 / 340 proxy)",
-   "rule": "Ticks 'Ongoing Independent Facilitation' or 'Spending Plan Development' on the directory, or the bio mentions 099/340, spending plans or SDP transition. The directory has no service-code field, so this is a proxy."
+   "k": "academics",
+   "label": "Academic / subject tutoring",
+   "rule": "Bio mentions tutoring, academics, homework, math, STEM, literacy, study skills or test prep — the subjects The Learnability teaches (not just English)."
+  },
+  {
+   "k": "nonverbal",
+   "label": "Nonverbal / AAC communication",
+   "rule": "Bio mentions nonverbal or nonspeaking clients, AAC, communication devices, PECS or apraxia."
+  },
+  {
+   "k": "behavioral",
+   "label": "Behavioral & social-skills support",
+   "rule": "Bio mentions behavior support, ABA, BCBA/RBT, social skills, self-regulation or social-emotional work."
   },
   {
    "k": "edu",
-   "label": "Education / IEP background",
-   "rule": "Bio mentions IEPs, special education, autism, teaching/education work, ADHD/dyslexia, or being the parent of a child with a disability."
-  },
-  {
-   "k": "virtual",
-   "label": "Virtual-service comfort",
-   "rule": "Bio mentions virtual, Zoom, remote, online, hybrid or video meetings."
-  },
-  {
-   "k": "capacity",
-   "label": "Open client capacity",
-   "rule": "Bio says accepting/taking new clients, or runs workshops, webinars, orientations or support groups. Cancelled if the bio mentions a waitlist or 'not accepting'."
+   "label": "Special-ed / IEP background",
+   "rule": "Bio mentions IEPs, special education, autism, teaching, ADHD/dyslexia, or being the parent of a child with a disability."
   }
  ],
  "next_action": {
@@ -328,9 +353,10 @@
    "note": "Pin = approximate head-office city. Used only for the map overlay and for IFs with no ZIP."
   },
   "rubric": {
-   "label": "The Learnability IF fit rubric + Hot/Warm/Cold tiers (supplied by the user, Dec 2026)",
+   "label": "The Learnability fit model — service overlap + target communities (supplied by the user, Dec 2026)",
    "url": "https://thelearnability.com/our-services/",
-   "note": "Five traits, one point each."
+   "note": "Five service-fit traits (one point each) plus targeting signals."
   }
- }
+ },
+ "recent_year": 2024
 }

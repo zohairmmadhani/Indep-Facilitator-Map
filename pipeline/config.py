@@ -5,6 +5,11 @@ Every rule the scorer uses lives here, in the open, so anyone can read or edit i
 (a) a field they filled in on their public directory profile, or
 (b) a phrase in their own public bio that matches one of the patterns below.
 The matching phrase is saved as evidence and shown in the app.
+
+Dec 2026 rebuild: patterns now run over the FULL profile text (not a 120-char
+snippet), the fit score measures overlap with The Learnability's services, and
+separate signals (target community, how recently the IF was trained, profile
+effort, own website / social presence) feed the Hot/Warm/Cold tiering.
 """
 
 # ---------------------------------------------------------------------------
@@ -27,56 +32,95 @@ SOURCES = {
         "note": "Pin = approximate head-office city. Used only for the map overlay and for IFs with no ZIP.",
     },
     "rubric": {
-        "label": "The Learnability IF fit rubric + Hot/Warm/Cold tiers (supplied by the user, Dec 2026)",
+        "label": "The Learnability fit model — service overlap + target communities (supplied by the user, Dec 2026)",
         "url": "https://thelearnability.com/our-services/",
-        "note": "Five traits, one point each.",
+        "note": "Five service-fit traits (one point each) plus targeting signals.",
     },
 }
 
 # ---------------------------------------------------------------------------
-# The five fit traits (one point each).  Patterns are case-insensitive regexes
-# run over: bio + "Qualifications, training and certificates" + pricing notes.
-# The SAME patterns are used in the browser extractor (see fetch_sdp_network.py).
+# PATTERNS — case-insensitive regexes run over the full profile text
+# (bio + "Qualifications, training and certificates" + notes + rate).
 # ---------------------------------------------------------------------------
 PATTERNS = {
+    # --- the five service-fit traits (the /5 score): needs The Learnability serves ---
     "school": r"\b((?<!adult )child(ren)?|(?<!adult )kids?|youth|teen(ager)?s?|adolescen\w*|students?|school[- ]age\w*|pediatric\w*|minors?|transition[- ]age|TAY|K-12|elementary|middle school|high school|early start|young (children|people))\b",
-    "adult": r"\b(adults?|seniors?|older adults|aging|elderly)\b",
-    "codes": r"\b(099|340|ongoing (independent )?facilitation|spending plans?|pre-?enrollment|transition (into|to|support)\w*)\b",
-    "edu": r"\b(IEPs?|individuali[sz]ed education\w*|special(ized)? ed(ucation)?|SPED|autis\w*|ASD|504|IDEA|educators?|teach(er|ers|ing)|school psycholog\w*|learning (disabilit\w*|differences?)|dyslexi\w*|ADHD|BCBA|RBT|paraeducator|paraprofessional|(my|our) (son|daughter|child|children|kids?|grandson|granddaughter)|parent of|mother of|father of|mom of|dad of)\b",
+    "academics": r"\b(tutor\w*|academic\w*|homework|curricul\w*|maths?|mathematics|algebra|geometry|calculus|arithmetic|numeracy|dyscalculia|STEM|literacy|phonics|study skills|grade[- ]level|subjects?|test[- ]?prep\w*|\bSAT\b|\bACT\b|college prep\w*|learning (loss|support|coach\w*))\b",
+    "nonverbal": r"\b(non[- ]?verbal|non[- ]?speaking|minimally verbal|pre[- ]?verbal|AAC|augmentative( and alternative)? communication|PECS|speech[- ]?generating|communication device|picture exchange|apraxia|selective\s+mut\w*)\b",
+    "behavioral": r"\b(behavior\w*|behaviour\w*|\bABA\b|applied behavior\w*|BCBA|\bRBT\b|board certified behavior|social skills?|challenging behavior\w*|positive behavior\w*|self[- ]?regulation|emotional regulation|co[- ]?regulation|de[- ]?escalat\w*|replacement behavior\w*|functional behavior\w*|coping skills?|social[- ]emotional|\bSEL\b)\b",
+    "edu": r"\b(IEPs?|individuali[sz]ed education\w*|special(ized)? ed(ucation)?|SPED|autis\w*|\bASD\b|\b504\b|\bIDEA\b|educators?|teach(er|ers|ing)|school psycholog\w*|learning (disabilit\w*|differences?)|dyslexi\w*|ADHD|BCBA|RBT|paraeducator|paraprofessional|(my|our) (son|daughter|child|children|kids?|grandson|granddaughter)|parent of|mother of|father of|mom of|dad of)\b",
+
+    # --- operational / readiness signals (shown, used in tiering, not in the /5) ---
     "virtual": r"\b(virtual(ly)?|zoom|remote(ly)?|online|telehealth|video (calls?|conferenc\w*|meetings?)|hybrid|google meet)\b",
     "capacity": r"\b(accepting (new )?(clients|families|participants|consumers)|taking (on )?new|now (accepting|enrolling)|currently accepting|openings? (for|available)|(host|hold|lead|run|offer|present)\w* (free |monthly |regular )?(orientations?|trainings?|info(rmation(al)?)? sessions?)|workshops?|webinars?|support groups?|grupos? de apoyo)\b",
     "full": r"\b(wait ?list\w*|waiting list|not (currently )?(accepting|taking)|full caseload|at capacity|no (new )?openings)\b",
+    "adult": r"\b(adults?|seniors?|older adults|aging|elderly)\b",
+    "codes": r"\b(099|340|ongoing (independent )?facilitation|spending plans?|pre-?enrollment|transition (into|to|support)\w*)\b",
 }
 
 # Directory "Services Provided" ticks that count as actively building/updating
-# spending plans (the closest public proxy for Service Codes 099 / 340 — the
-# directory does not publish DDS service codes).
+# spending plans (the closest public proxy for Service Codes 099 / 340).
 ACTIVE_SERVICE_TICKS = {"Ongoing Independent Facilitation", "Spending Plan Development"}
 PCP_TICK = "Person Centered Plan (PCP) Development"
 
+# The five service-fit traits, one point each (max fit score = 5).
 TRAITS = [
-    ("school", "School-age client focus",
-     "Bio mentions children, youth, teens, students or school age."),
-    ("codes", "Active service codes (099 / 340 proxy)",
-     "Ticks 'Ongoing Independent Facilitation' or 'Spending Plan Development' on the directory, "
-     "or the bio mentions 099/340, spending plans or SDP transition. The directory has no service-code field, so this is a proxy."),
-    ("edu", "Education / IEP background",
-     "Bio mentions IEPs, special education, autism, teaching/education work, ADHD/dyslexia, "
-     "or being the parent of a child with a disability."),
-    ("virtual", "Virtual-service comfort",
-     "Bio mentions virtual, Zoom, remote, online, hybrid or video meetings."),
-    ("capacity", "Open client capacity",
-     "Bio says accepting/taking new clients, or runs workshops, webinars, orientations or support groups. "
-     "Cancelled if the bio mentions a waitlist or 'not accepting'."),
+    ("school", "Serves school-age kids",
+     "Bio mentions children, youth, teens, students, school age, K-12 or transition-age."),
+    ("academics", "Academic / subject tutoring",
+     "Bio mentions tutoring, academics, homework, math, STEM, literacy, study skills or test prep — "
+     "the subjects The Learnability teaches (not just English)."),
+    ("nonverbal", "Nonverbal / AAC communication",
+     "Bio mentions nonverbal or nonspeaking clients, AAC, communication devices, PECS or apraxia."),
+    ("behavioral", "Behavioral & social-skills support",
+     "Bio mentions behavior support, ABA, BCBA/RBT, social skills, self-regulation or social-emotional work."),
+    ("edu", "Special-ed / IEP background",
+     "Bio mentions IEPs, special education, autism, teaching, ADHD/dyslexia, or being the parent of a child with a disability."),
 ]
 
 # ---------------------------------------------------------------------------
-# Tier rules (profile-only — the engagement half is tracked in the app)
+# Target communities — The Learnability has historically won referrals here, so
+# a match is a strong prioritisation signal.  Detected from the directory's
+# "Languages Supported" field first, then from phrases in the bio.
+# South Asian has NO directory language field, so it is bio-only and weaker.
 # ---------------------------------------------------------------------------
-# Hot  : score 4-5 AND school-age AND open capacity AND active (ongoing/spending-plan) services.
-# Cold : score 0-2, OR adults/seniors only, OR waitlist/full, OR a thin profile.
-# Warm : everything else (score 3-4, or PCP-planning-focused = "Code 024"-style).
-THIN_PROFILE_CHARS = 60   # bio + qualifications shorter than this = "outdated / thin profile"
+TARGET_COMMUNITIES = {"hispanic", "korean", "vietnamese", "south_asian"}
+
+COMMUNITY_LANGS = {
+    "hispanic":   {"Spanish", "Spanish Creole"},
+    "korean":     {"Korean"},
+    "vietnamese": {"Vietnamese"},
+    "south_asian": set(),  # the directory lists no South Asian language
+}
+
+COMMUNITY_BIO = {
+    "hispanic":   r"\b(latin[ao@x]?\w*|hispanic|spanish[- ]speaking|español|espanol|habla español|bilingual (english[ /]+)?spanish)\b",
+    "korean":     r"\b(korean|한국|한인)\b",
+    "vietnamese": r"\b(vietnam\w*|tiếng việt|nguoi viet)\b",
+    "south_asian": r"\b(south asian|desi|hindi|punjabi|urdu|gujarati|gujrati|tamil|telugu|bengali|marathi|malayalam|kannada|pakistani|bangladeshi|sri lankan|nepali)\b",
+}
+
+COMMUNITY_LABEL = {
+    "hispanic": "Hispanic / Spanish-speaking",
+    "korean": "Korean",
+    "vietnamese": "Vietnamese",
+    "south_asian": "South Asian",
+}
+
+# ---------------------------------------------------------------------------
+# Tiering + signal thresholds (profile-only; the engagement half is in the app)
+# ---------------------------------------------------------------------------
+# Fit score = how many of the five service-fit traits are present (0-5).
+# Hot  : fit >= 2 AND at least one prioritisation signal (target community, or
+#        trained recently, or states virtual/online) AND not waitlisted,
+#        adult-only or a thin profile.
+# Warm : any real fit (>= 1) that doesn't clear the Hot bar, incl. waitlisted.
+# Cold : no relevant fit, or adults/seniors only, or a thin/empty profile.
+HOT_MIN_FIT = 2
+WARM_MIN_FIT = 1
+THIN_PROFILE_CHARS = 60      # bio + qualifications shorter than this = thin / outdated
+DETAILED_PROFILE_CHARS = 600  # longer than this = a serious, marketing-minded profile
+RECENT_TRAINED_YEAR = 2024   # trained/registered this year or later = freshly active
 
 NEXT_ACTION = {
     "Hot": "Send the 1-page vendor sheet now and offer a 10-minute intro call or a free-trial link for one of their families.",

@@ -154,6 +154,8 @@ body.tmode #rail,body.tmode #legend,body.tmode #drawer{display:none!important}
     </div>
     <div class="lbl">Must have (fit traits)</div>
     <div class="chips" id="traitChips"></div>
+    <div class="lbl">Target community <span class="muted" style="font-weight:400">— historically strong referrers</span></div>
+    <div class="chips" id="commChips"></div>
     <div class="row2">
       <div><div class="lbl">Min fit score</div><select id="minSel"><option value="0">0+</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
       <div><div class="lbl">My outreach</div><select id="stSel"><option value="">Any status</option></select></div>
@@ -164,9 +166,9 @@ body.tmode #rail,body.tmode #legend,body.tmode #drawer{display:none!important}
 </aside>
 
 <div id="legend" class="card">
-  <div class="lg"><span class="dot d-Hot"></span>Hot <span class="muted">— fit 4–5 + kids + open + ongoing budgets</span></div>
-  <div class="lg"><span class="dot d-Warm"></span>Warm <span class="muted">— fit 3–4</span></div>
-  <div class="lg"><span class="dot d-Cold"></span>Cold <span class="muted">— fit 0–2, adults-only, full, thin</span></div>
+  <div class="lg"><span class="dot d-Hot"></span>Hot <span class="muted">— fits our services + a priority signal (target community, recently active, or virtual)</span></div>
+  <div class="lg"><span class="dot d-Warm"></span>Warm <span class="muted">— some service fit, no priority signal yet</span></div>
+  <div class="lg"><span class="dot d-Cold"></span>Cold <span class="muted">— no service fit, adults-only, or thin profile</span></div>
   <div class="lg"><span class="rcsq"></span>Regional Center office <label class="muted"><input type="checkbox" id="rcToggle" checked> show</label></div>
   <div class="muted" style="margin-top:4px">Bigger dot = higher fit score. Dot = centre of the IF's listed ZIP.</div>
 </div>
@@ -184,8 +186,10 @@ body.tmode #rail,body.tmode #legend,body.tmode #drawer{display:none!important}
 <script>
 "use strict";
 let DATA=[], SUM=null, MAP, LAYER, RCLAYER, SEL=null;
-const TRAIT_SHORT={school:"School-age",codes:"Ongoing/099-340",edu:"IEP/education",virtual:"Virtual",capacity:"Open capacity"};
-const F={q:"",tiers:new Set(["Hot","Warm","Cold"]),rc:"",lang:"",must:new Set(),min:0,st:""};
+const TRAIT_SHORT={school:"School-age",academics:"Academics",nonverbal:"Nonverbal/AAC",behavioral:"Behavioral",edu:"Special-ed/IEP"};
+const COMM_SHORT={hispanic:"Hispanic",korean:"Korean",vietnamese:"Vietnamese",south_asian:"South Asian"};
+const CHECKCOLS=new Set([...Object.keys(TRAIT_SHORT),"virtual","capacity"]);
+const F={q:"",tiers:new Set(["Hot","Warm","Cold"]),rc:"",lang:"",must:new Set(),comm:new Set(),min:0,st:""};
 const SORT={k:"tier",asc:false};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const TIER_RANK={Hot:2,Warm:1,Cold:0};
@@ -229,8 +233,9 @@ function filtered(){
     if(F.lang && !x.langs.includes(F.lang)) return false;
     if(x.score<F.min) return false;
     for(const k of F.must) if(!x.pts[k]) return false;
+    for(const c of F.comm) if(!x.communities.includes(c)) return false;
     if(F.st){const s=(OUT[x.id]||{}).status||""; if(F.st==="__none"? s!=="" : s!==F.st) return false;}
-    if(q){const hay=[x.name,x.org,x.city,x.county,x.bio,x.rcs.join(" "),Object.values(x.evidence).join(" ")].join(" ").toLowerCase(); if(!hay.includes(q)) return false;}
+    if(q){const hay=[x.name,x.org,x.city,x.county,x.bio,x.rcs.join(" "),x.communities.join(" "),Object.values(x.evidence).join(" ")].join(" ").toLowerCase(); if(!hay.includes(q)) return false;}
     return true;
   });
 }
@@ -241,6 +246,7 @@ function buildControls(){
   document.getElementById("tierChips").innerHTML=["Hot","Warm","Cold"].map(t=>`<button class="chip ${F.tiers.has(t)?"on":""}" data-t="${t}"><span class="dot d-${t}"></span>${t} · ${tc[t]}</button>`).join("");
   document.getElementById("tcount").innerHTML=["Hot","Warm","Cold"].map(t=>`<span class="tpill"><span class="dot d-${t}"></span>${tc[t]} ${t}</span>`).join("");
   document.getElementById("traitChips").innerHTML=SUM.traits.map(t=>`<button class="chip ${F.must.has(t.k)?"on":""}" data-k="${t.k}" title="${esc(t.rule)}">${TRAIT_SHORT[t.k]} · ${SUM.trait_counts[t.k]}</button>`).join("");
+  document.getElementById("commChips").innerHTML=(SUM.target_communities||[]).map(c=>`<button class="chip ${F.comm.has(c)?"on":""}" data-c="${c}" title="Facilitators serving the ${esc((SUM.community_label||COMM_SHORT)[c]||c)} community">${COMM_SHORT[c]||c} · ${(SUM.community_counts||{})[c]||0}</button>`).join("");
 }
 function initSelects(){
   const rcs=Object.keys(SUM.regional_centers).sort();
@@ -273,6 +279,24 @@ function render(){
 }
 
 /* ---------- drawer ---------- */
+function sigRow(ok,label,evi,noteHtml){return `<div class="trait"><div class="${ok?"ok":"no"}">${ok?"✓":"–"}</div><div>
+      <div class="tl">${esc(label)}</div>${evi?`<div class="ev">“${esc(evi)}”</div>`:noteHtml?`<div class="tr">${noteHtml}</div>`:""}</div></div>`;}
+function signalRows(x){
+  const r=[];
+  if(x.communities.length){
+    const labels=x.communities.map(c=>esc((SUM.community_label||COMM_SHORT)[c]||c)).join(", ");
+    const evs=Object.values(x.comm_ev||{}).map(e=>`<div class="ev">“${esc(e)}”</div>`).join("");
+    r.push(`<div class="trait"><div class="ok">★</div><div><div class="tl">Target community — ${labels}</div>
+      <div class="tr">${x.target?"We've historically won referrals in this community.":"Community match."}</div>${evs}</div></div>`);
+  } else r.push(sigRow(false,"Target community",null,"Not a target-community match (Hispanic, Korean, Vietnamese or South Asian)."));
+  r.push(sigRow(x.pts.virtual,"Works virtually / online",x.evidence.virtual,"No mention of virtual/online — a plus for us since our tutoring is online."));
+  r.push(sigRow(x.pts.capacity,"Open to new clients",x.evidence.capacity,
+    x.evidence.full?("Waitlisted / not accepting: “"+esc(x.evidence.full)+"”"):"No public sign they're taking clients — often just unstated."));
+  r.push(sigRow(x.flags.recent,"Freshly active",null,
+    x.trained_year?("Registered as an IF in "+x.trained_year+(x.flags.recent?" — likely still building a client base.":" — more established.")):"No training date on file."));
+  if(x.flags.detailed) r.push(sigRow(true,"Detailed, marketing-minded profile",null,""));
+  return r.join("");
+}
 function openDrawer(id){
   SEL=id; const x=DATA.find(d=>d.id===id); const t=liveTier(x); const o=OUT[id]||{};
   const traitRows=SUM.traits.map(tr=>`<div class="trait"><div class="${x.pts[tr.k]?"ok":"no"}">${x.pts[tr.k]?"✓":"–"}</div><div>
@@ -292,7 +316,8 @@ function openDrawer(id){
       <div><span class="tbadge bg-${t}">${t} lead</span>${engTier&&t!==x.tier?` <span class="muted">(profile says ${x.tier}; your outreach notes moved it)</span>`:""}
       <div style="font-size:12.5px;margin-top:5px">${x.why.map(esc).join(" ")}</div></div></div>
     <div class="dsec"><h4>Best next action</h4><div class="next">${esc(SUM.next_action[t])}</div></div>
-    <div class="dsec"><h4>Fit score — one point per trait</h4>${traitRows}${warns}</div>
+    <div class="dsec"><h4>Service fit — one point per trait</h4>${traitRows}${warns}</div>
+    <div class="dsec"><h4>Priority signals</h4>${signalRows(x)}</div>
     <div class="dsec"><h4>My outreach (saved in this browser only)</h4>
       <select id="stPick">${STATUSES.map(s=>`<option value="${s[0]}" ${s[0]===(o.status||"")?"selected":""}>${esc(s[1])}${s[2]?" → "+s[2]:""}</option>`).join("")}</select>
       <textarea id="notePick" placeholder="Notes (e.g. date emailed, who replied)…" style="margin-top:6px">${esc(o.note||"")}</textarea></div>
@@ -300,6 +325,7 @@ function openDrawer(id){
       ${x.phone?`<div class="k">Phone</div><div><a href="tel:${esc(x.phone)}">${esc(x.phone)}</a></div>`:""}
       ${x.email?`<div class="k">Email</div><div><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></div>`:""}
       ${x.web?`<div class="k">Website</div><div><a href="${esc(x.web)}" target="_blank" rel="noopener">${esc(x.web.replace(/^https?:\/\//,"").slice(0,40))}</a></div>`:""}
+      ${x.social&&x.social.length?`<div class="k">Social</div><div>${x.social.map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc((l.label||"").replace(/^visit\s*/i,"")||l.url.replace(/^https?:\/\/(www\.)?/,"").split("/")[0])}</a>`).join(" · ")}</div>`:""}
       <div class="k">Directory</div><div><a href="${esc(x.profile)}" target="_blank" rel="noopener">Open SDP Network profile ↗</a></div>
       <div class="k">Rate</div><div>${esc(x.cost||"—")}</div>
       <div class="k">Regional Centers</div><div>${esc(x.rcs.join(", ")||"—")}</div>
@@ -317,9 +343,10 @@ function openDrawer(id){
 
 /* ---------- table ---------- */
 const COLS=[["tier","Tier",x=>liveTier(x)],["score","Fit",x=>x.score],["name","Name",x=>x.name],["org","Organisation",x=>x.org],
-  ["city","City",x=>x.city],["rcs","Regional Centers",x=>x.rcs.join(", ")],
+  ["city","City",x=>x.city],["community","Target community",x=>x.communities.map(c=>COMM_SHORT[c]||c).join(", ")],
   ...Object.keys(TRAIT_SHORT).map(k=>[k,TRAIT_SHORT[k],x=>x.pts[k]?1:0]),
-  ["langs","Languages",x=>x.langs.join(", ")],["cost","Rate",x=>x.cost],["status","My outreach",x=>((OUT[x.id]||{}).status?ST_MAP[OUT[x.id].status][1]:"")]];
+  ["virtual","Virtual",x=>x.pts.virtual?1:0],["capacity","Open",x=>x.pts.capacity?1:0],
+  ["langs","Languages",x=>x.langs.join(", ")],["trained","Trained",x=>x.trained_year||""],["cost","Rate",x=>x.cost],["status","My outreach",x=>((OUT[x.id]||{}).status?ST_MAP[OUT[x.id].status][1]:"")]];
 function sortVal(x,k){const c=COLS.find(c=>c[0]===k); if(k==="tier") return TIER_RANK[liveTier(x)]*10+x.score; return c[2](x);}
 function renderTable(rows){
   document.getElementById("tvCount").textContent=`${rows.length} facilitators`;
@@ -327,15 +354,16 @@ function renderTable(rows){
   document.querySelector("#tbl thead").innerHTML="<tr>"+COLS.map(c=>`<th data-k="${c[0]}" class="${SORT.k===c[0]?"sorted"+(SORT.asc?" asc":""):""}">${esc(c[1])}</th>`).join("")+"</tr>";
   document.querySelector("#tbl tbody").innerHTML=rows.map(x=>"<tr data-id='"+x.id+"'>"+COLS.map(c=>{const v=c[2](x);
     if(c[0]==="tier") return `<td><span class="dot d-${v}"></span>${v}</td>`;
-    if(TRAIT_SHORT[c[0]]) return `<td class="c">${v?"✓":""}</td>`;
+    if(CHECKCOLS.has(c[0])) return `<td class="c">${v?"✓":""}</td>`;
     return `<td title="${esc(v)}">${esc(v)}</td>`;}).join("")+"</tr>").join("");
 }
 
 /* ---------- CSV ---------- */
 function csv(rows){
-  const head=["tier_now","profile_tier","fit_score",...Object.keys(TRAIT_SHORT),"name","organisation","city","zip","regional_centers","services","languages","rate","phone","email","website","directory_profile","my_status","my_notes","why"];
+  const tk=Object.keys(TRAIT_SHORT);
+  const head=["tier_now","profile_tier","fit_score",...tk,"virtual","open_capacity","target_community","trained_year","name","organisation","city","zip","regional_centers","services","languages","rate","phone","email","website","social","directory_profile","my_status","my_notes","why"];
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const lines=[head.join(",")].concat(rows.map(x=>[liveTier(x),x.tier,x.score,...Object.keys(TRAIT_SHORT).map(k=>x.pts[k]?1:0),x.name,x.org,x.city,x.zip,x.rcs.join("; "),x.services.join("; "),x.langs.join("; "),x.cost,x.phone,x.email,x.web,x.profile,
+  const lines=[head.join(",")].concat(rows.map(x=>[liveTier(x),x.tier,x.score,...tk.map(k=>x.pts[k]?1:0),x.pts.virtual?1:0,x.pts.capacity?1:0,x.communities.map(c=>COMM_SHORT[c]||c).join("; "),x.trained_year||"",x.name,x.org,x.city,x.zip,x.rcs.join("; "),x.services.join("; "),x.langs.join("; "),x.cost,x.phone,x.email,x.web,(x.social||[]).map(l=>l.url).join("; "),x.profile,
     (OUT[x.id]||{}).status?ST_MAP[OUT[x.id].status][1]:"",(OUT[x.id]||{}).note||"",x.why.join(" ")].map(q).join(",")));
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
   a.download=`learnability_IF_leads_${new Date().toISOString().slice(0,10)}.csv`; a.click();
@@ -348,13 +376,24 @@ function sourcesModal(){
   <h2>Where every number comes from</h2>
   <div class="draftnote"><b>Draft.</b> Directory fetched ${esc(s.fetched)} · ${s.count} of ${s.directory_total} listed facilitators · built ${esc(s.built)}. Scores use only what each IF wrote on their public profile, so a missing trait often means “they didn't say”, not “they don't”.</div>
   <h3>Sources</h3><table>${src}</table>
-  <h3>Fit score — one point for each trait</h3><table><tr><th>Trait</th><th>Rule</th><th>IFs with it</th></tr>
+  <h3>Service fit — one point for each trait (max 5)</h3>
+  <p class="muted">How well the facilitator's own words overlap with what The Learnability teaches and supports.</p>
+  <table><tr><th>Trait</th><th>Rule</th><th>IFs with it</th></tr>
    ${s.traits.map(t=>`<tr><td><b>${esc(t.label)}</b></td><td>${esc(t.rule)}</td><td class="num">${s.trait_counts[t.k]}</td></tr>`).join("")}</table>
-  <p class="muted">Top 20% of IFs by fit = score ${s.top20_cutoff_score} or higher.</p>
+  <h3>Priority signals (used for tiering, not the /5)</h3>
+  <table><tr><th>Signal</th><th>What it means</th><th>IFs</th></tr>
+   <tr><td><b>Target community</b></td><td>Serves a community we've historically won referrals in — Hispanic, Korean, Vietnamese or South Asian (from the Languages field, or phrases in the bio; South Asian is bio-only and weaker, as the directory lists no South Asian language).</td><td class="num">${(s.signal_counts||{}).target_community||0}</td></tr>
+   <tr><td><b>Works virtually</b></td><td>Mentions virtual/Zoom/online/remote — a plus because our tutoring is online.</td><td class="num">${(s.signal_counts||{}).virtual||0}</td></tr>
+   <tr><td><b>Open capacity</b></td><td>Says they're accepting clients or run open sessions (and no waitlist phrase).</td><td class="num">${(s.signal_counts||{}).capacity||0}</td></tr>
+   <tr><td><b>Freshly active</b></td><td>Registered as an IF in ${s.recent_year||2024} or later — likely still building a client base.</td><td class="num">${(s.signal_counts||{}).recent||0}</td></tr>
+   <tr><td><b>Own website / social</b></td><td>Links their own website (${(s.signal_counts||{}).has_site||0}) or social accounts (${(s.signal_counts||{}).has_social||0}) — actively marketing.</td><td class="num">${(s.signal_counts||{}).has_site||0}</td></tr></table>
+  <h3>Target communities on the directory</h3>
+  <table><tr><th>Community</th><th>Facilitators</th></tr>
+   ${(s.target_communities||[]).map(c=>`<tr><td><b>${esc((s.community_label||{})[c]||c)}</b></td><td class="num">${(s.community_counts||{})[c]||0}</td></tr>`).join("")}</table>
   <h3>How the tier is decided</h3><table>
-   <tr><td><span class="tbadge bg-Hot">Hot</span></td><td>Fit 4–5 <b>and</b> serves school-age kids <b>and</b> shows open capacity <b>and</b> ticks ongoing facilitation / spending plans. Or: you mark that they replied asking about FMS, pricing or programs, or have a family looking for tutoring.</td><td class="num">${s.tiers.Hot}</td></tr>
-   <tr><td><span class="tbadge bg-Warm">Warm</span></td><td>Everything in between (fit 3–4, or planning-focused). Or: you mark they opened your email, connected on LinkedIn, or will keep you on file.</td><td class="num">${s.tiers.Warm}</td></tr>
-   <tr><td><span class="tbadge bg-Cold">Cold</span></td><td>Fit 0–2, or mentions adults/seniors but never children, or mentions a waitlist, or has almost no bio. Or: you mark no reply after two follow-ups, or they don't handle education vendors.</td><td class="num">${s.tiers.Cold}</td></tr></table>
+   <tr><td><span class="tbadge bg-Hot">Hot</span></td><td>Fits <b>2+</b> of our service traits <b>and</b> has at least one priority signal (target community, freshly active, or works virtually) <b>and</b> isn't waitlisted / adults-only / a thin profile. Or: you mark they replied about pricing/programs or have a family looking for tutoring.</td><td class="num">${s.tiers.Hot}</td></tr>
+   <tr><td><span class="tbadge bg-Warm">Warm</span></td><td>Some real service fit (1+ trait) but no priority signal yet, or currently waitlisted. Or: you mark they opened your email / connected / will keep us on file.</td><td class="num">${s.tiers.Warm}</td></tr>
+   <tr><td><span class="tbadge bg-Cold">Cold</span></td><td>No overlap with our services, or mentions adults/seniors but never children, or has almost no bio. Or: you mark no reply after two follow-ups, or they don't handle education vendors.</td><td class="num">${s.tiers.Cold}</td></tr></table>
   <p class="muted">Counts above are profile-only. Your outreach marks are saved in this browser only (nothing is sent anywhere); export them with the CSV button.</p>
   <h3>Map placement</h3><p class="muted">${s.located.zip} pinned at their ZIP's centre (nudged slightly so neighbours don't overlap) · ${s.located.rc_guess} with no ZIP pinned at their first Regional Center's office (marked as a guess) · ${s.located.out_of_state+s.located.none} not mapped (ZIP outside California or no location at all; still in the list and table).</p>`;
   document.getElementById("modal").classList.add("on");
@@ -389,6 +428,7 @@ async function main(){
   document.getElementById("stSel").onchange=e=>{F.st=e.target.value;render();};
   document.getElementById("tierChips").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;const t=b.dataset.t;F.tiers.has(t)?F.tiers.delete(t):F.tiers.add(t);render();};
   document.getElementById("traitChips").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;F.must.has(k)?F.must.delete(k):F.must.add(k);render();};
+  document.getElementById("commChips").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;const c=b.dataset.c;F.comm.has(c)?F.comm.delete(c):F.comm.add(c);render();};
   document.getElementById("list").onclick=e=>{const r=e.target.closest("[data-id]");if(r)openDrawer(r.dataset.id);};
   document.getElementById("dx").onclick=()=>{document.getElementById("drawer").classList.remove("open");SEL=null;render();};
   document.getElementById("rcToggle").onchange=e=>e.target.checked?RCLAYER.addTo(MAP):MAP.removeLayer(RCLAYER);
