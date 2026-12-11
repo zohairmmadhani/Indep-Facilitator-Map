@@ -1,0 +1,336 @@
+{
+ "built": "2026-12-11",
+ "fetched": "2026-12-11",
+ "directory_total": 534,
+ "count": 429,
+ "raw_listings": 534,
+ "tiers": {
+  "Hot": 10,
+  "Warm": 121,
+  "Cold": 298
+ },
+ "trait_counts": {
+  "school": 162,
+  "codes": 402,
+  "edu": 246,
+  "virtual": 17,
+  "capacity": 21
+ },
+ "top20_cutoff_score": 3,
+ "located": {
+  "zip": 333,
+  "rc_guess": 88,
+  "out_of_state": 2,
+  "none": 6
+ },
+ "by_rc": {
+  "Orange County": {
+   "total": 162,
+   "Hot": 6,
+   "Warm": 54,
+   "Cold": 102
+  },
+  "North LA County": {
+   "total": 133,
+   "Hot": 4,
+   "Warm": 44,
+   "Cold": 85
+  },
+  "San Diego": {
+   "total": 119,
+   "Hot": 4,
+   "Warm": 34,
+   "Cold": 81
+  },
+  "Eastern LA": {
+   "total": 137,
+   "Hot": 3,
+   "Warm": 43,
+   "Cold": 91
+  },
+  "Frank Lanterman": {
+   "total": 126,
+   "Hot": 4,
+   "Warm": 37,
+   "Cold": 85
+  },
+  "Harbor": {
+   "total": 124,
+   "Hot": 3,
+   "Warm": 41,
+   "Cold": 80
+  },
+  "San Gabriel/Pomona": {
+   "total": 137,
+   "Hot": 4,
+   "Warm": 39,
+   "Cold": 94
+  },
+  "Inland": {
+   "total": 145,
+   "Hot": 2,
+   "Warm": 42,
+   "Cold": 101
+  },
+  "Tri Counties": {
+   "total": 75,
+   "Hot": 3,
+   "Warm": 26,
+   "Cold": 46
+  },
+  "Westside": {
+   "total": 126,
+   "Hot": 3,
+   "Warm": 35,
+   "Cold": 88
+  },
+  "Kern": {
+   "total": 73,
+   "Hot": 1,
+   "Warm": 17,
+   "Cold": 55
+  },
+  "South Central LA": {
+   "total": 110,
+   "Hot": 3,
+   "Warm": 31,
+   "Cold": 76
+  },
+  "Golden Gate": {
+   "total": 80,
+   "Hot": 1,
+   "Warm": 23,
+   "Cold": 56
+  },
+  "North Bay": {
+   "total": 75,
+   "Hot": 1,
+   "Warm": 21,
+   "Cold": 53
+  },
+  "East Bay": {
+   "total": 103,
+   "Hot": 0,
+   "Warm": 32,
+   "Cold": 71
+  },
+  "Alta California": {
+   "total": 89,
+   "Hot": 0,
+   "Warm": 20,
+   "Cold": 69
+  },
+  "Central Valley": {
+   "total": 77,
+   "Hot": 0,
+   "Warm": 21,
+   "Cold": 56
+  },
+  "San Andreas": {
+   "total": 77,
+   "Hot": 0,
+   "Warm": 23,
+   "Cold": 54
+  },
+  "Valley Mountain": {
+   "total": 51,
+   "Hot": 0,
+   "Warm": 11,
+   "Cold": 40
+  },
+  "Far Northern": {
+   "total": 49,
+   "Hot": 0,
+   "Warm": 12,
+   "Cold": 37
+  },
+  "Redwood Coast": {
+   "total": 49,
+   "Hot": 0,
+   "Warm": 15,
+   "Cold": 34
+  }
+ },
+ "regional_centers": {
+  "Alta California": {
+   "name": "Alta California Regional Center",
+   "city": "Sacramento",
+   "lat": 38.5816,
+   "lon": -121.4944
+  },
+  "Central Valley": {
+   "name": "Central Valley Regional Center",
+   "city": "Fresno",
+   "lat": 36.7378,
+   "lon": -119.7871
+  },
+  "East Bay": {
+   "name": "Regional Center of the East Bay",
+   "city": "San Leandro",
+   "lat": 37.7249,
+   "lon": -122.1561
+  },
+  "Eastern LA": {
+   "name": "Eastern Los Angeles Regional Center",
+   "city": "Alhambra",
+   "lat": 34.0953,
+   "lon": -118.127
+  },
+  "Far Northern": {
+   "name": "Far Northern Regional Center",
+   "city": "Redding",
+   "lat": 40.5865,
+   "lon": -122.3917
+  },
+  "Frank Lanterman": {
+   "name": "Frank D. Lanterman Regional Center",
+   "city": "Los Angeles",
+   "lat": 34.0617,
+   "lon": -118.3
+  },
+  "Golden Gate": {
+   "name": "Golden Gate Regional Center",
+   "city": "San Francisco",
+   "lat": 37.79,
+   "lon": -122.4
+  },
+  "Harbor": {
+   "name": "Harbor Regional Center",
+   "city": "Torrance",
+   "lat": 33.8358,
+   "lon": -118.3406
+  },
+  "Inland": {
+   "name": "Inland Regional Center",
+   "city": "San Bernardino",
+   "lat": 34.1083,
+   "lon": -117.2898
+  },
+  "Kern": {
+   "name": "Kern Regional Center",
+   "city": "Bakersfield",
+   "lat": 35.3733,
+   "lon": -119.0187
+  },
+  "North Bay": {
+   "name": "North Bay Regional Center",
+   "city": "Napa",
+   "lat": 38.2975,
+   "lon": -122.2869
+  },
+  "North LA County": {
+   "name": "North Los Angeles County Regional Center",
+   "city": "Chatsworth",
+   "lat": 34.2572,
+   "lon": -118.6012
+  },
+  "Orange County": {
+   "name": "Regional Center of Orange County",
+   "city": "Santa Ana",
+   "lat": 33.7455,
+   "lon": -117.8677
+  },
+  "Redwood Coast": {
+   "name": "Redwood Coast Regional Center",
+   "city": "Eureka",
+   "lat": 40.8021,
+   "lon": -124.1637
+  },
+  "San Andreas": {
+   "name": "San Andreas Regional Center",
+   "city": "Campbell / San Jose",
+   "lat": 37.2872,
+   "lon": -121.95
+  },
+  "San Diego": {
+   "name": "San Diego Regional Center",
+   "city": "San Diego",
+   "lat": 32.82,
+   "lon": -117.14
+  },
+  "San Gabriel/Pomona": {
+   "name": "San Gabriel/Pomona Regional Center",
+   "city": "Pomona",
+   "lat": 34.0551,
+   "lon": -117.75
+  },
+  "South Central LA": {
+   "name": "South Central Los Angeles Regional Center",
+   "city": "Los Angeles",
+   "lat": 33.99,
+   "lon": -118.28
+  },
+  "Tri Counties": {
+   "name": "Tri-Counties Regional Center",
+   "city": "Santa Barbara",
+   "lat": 34.4208,
+   "lon": -119.6982
+  },
+  "Valley Mountain": {
+   "name": "Valley Mountain Regional Center",
+   "city": "Stockton",
+   "lat": 37.9577,
+   "lon": -121.2908
+  },
+  "Westside": {
+   "name": "Westside Regional Center",
+   "city": "Culver City",
+   "lat": 33.99,
+   "lon": -118.39
+  }
+ },
+ "traits": [
+  {
+   "k": "school",
+   "label": "School-age client focus",
+   "rule": "Bio mentions children, youth, teens, students or school age."
+  },
+  {
+   "k": "codes",
+   "label": "Active service codes (099 / 340 proxy)",
+   "rule": "Ticks 'Ongoing Independent Facilitation' or 'Spending Plan Development' on the directory, or the bio mentions 099/340, spending plans or SDP transition. The directory has no service-code field, so this is a proxy."
+  },
+  {
+   "k": "edu",
+   "label": "Education / IEP background",
+   "rule": "Bio mentions IEPs, special education, autism, teaching/education work, ADHD/dyslexia, or being the parent of a child with a disability."
+  },
+  {
+   "k": "virtual",
+   "label": "Virtual-service comfort",
+   "rule": "Bio mentions virtual, Zoom, remote, online, hybrid or video meetings."
+  },
+  {
+   "k": "capacity",
+   "label": "Open client capacity",
+   "rule": "Bio says accepting/taking new clients, or runs workshops, webinars, orientations or support groups. Cancelled if the bio mentions a waitlist or 'not accepting'."
+  }
+ ],
+ "next_action": {
+  "Hot": "Send the 1-page vendor sheet now and offer a 10-minute intro call or a free-trial link for one of their families.",
+  "Warm": "Add to a monthly value check-in; share a Learnability Parent Guide article they can pass on to parents.",
+  "Cold": "Deprioritise or archive; revisit only if their profile changes."
+ },
+ "sources": {
+  "sdp_network": {
+   "label": "The SDP Network — Independent Facilitator directory (run by PPL for California DDS)",
+   "url": "https://www.thecasdpnetwork.org/independent-facilitators/",
+   "note": "Public, no login. Profiles are written by each facilitator."
+  },
+  "zip_centroids": {
+   "label": "US ZIP code centroids — `zipcodes` Python package (bundled USPS/Census data)",
+   "url": "https://pypi.org/project/zipcodes/",
+   "note": "Pins sit at the centre of the facilitator's listed ZIP code, not a street address."
+  },
+  "regional_centers": {
+   "label": "California DDS — list of the 21 Regional Centers",
+   "url": "https://www.dds.ca.gov/rc/listings/",
+   "note": "Pin = approximate head-office city. Used only for the map overlay and for IFs with no ZIP."
+  },
+  "rubric": {
+   "label": "The Learnability IF fit rubric + Hot/Warm/Cold tiers (supplied by the user, Dec 2026)",
+   "url": "https://thelearnability.com/our-services/",
+   "note": "Five traits, one point each."
+  }
+ }
+}

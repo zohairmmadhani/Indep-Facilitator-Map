@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IF Lead Map — The Learnability · California SDP Independent Facilitators</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------------------------------------------------------------------
+   IF Lead Map — same frosted-glass skin as the BioRender Demand Mapper.
+   Plain HTML + CSS + vanilla JS + Leaflet. No framework, no build step.
+   "No black box": every point traces to a public profile field or a quoted
+   phrase from the facilitator's own bio (see ⓘ Sources & rules).
+---------------------------------------------------------------------- */
+:root{
+  --bg:#eaf0f6; --ink:#0b1220; --ink-soft:#334155; --ink-faint:#5a6b80;
+  --panel:rgba(255,255,255,.90); --panel-solid:#ffffff; --border:rgba(15,23,42,.09);
+  --accent:#0d9488; --accent-2:#0f766e; --shadow:0 8px 32px rgba(15,23,42,.13);
+  --hot:#dc2626; --warm:#f59e0b; --cold:#64748b;
+  --good:#0d9488; --bad:#dc2626; --chip:rgba(15,23,42,.045);
+  --map-filter:saturate(.95) hue-rotate(-8deg) brightness(1.02);
+}
+html[data-theme="dark"]{
+  --bg:#08090b; --ink:#e5edf7; --ink-soft:#9fb3c8; --ink-faint:#6b7f99;
+  --panel:rgba(12,13,16,.84); --panel-solid:#0f1114; --border:rgba(148,197,255,.14);
+  --accent:#2dd4bf; --accent-2:#5eead4; --shadow:0 12px 44px rgba(0,0,0,.5);
+  --hot:#f87171; --warm:#fbbf24; --cold:#94a3b8;
+  --good:#2dd4bf; --bad:#f87171; --chip:rgba(148,197,255,.08);
+  --map-filter:saturate(.9) brightness(.9);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);overflow:hidden;font-size:14px}
+.num{font-family:"Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--accent)}
+#map{position:fixed;inset:52px 0 0 0;z-index:0;background:var(--bg)}
+#map .leaflet-tile-pane{filter:var(--map-filter)}
+.leaflet-container{background:var(--bg);font-family:Inter,sans-serif}
+
+header{position:fixed;top:0;left:0;right:0;height:52px;z-index:500;display:flex;align-items:center;gap:12px;padding:0 16px;
+  background:var(--panel);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);box-shadow:var(--shadow)}
+.logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;
+  color:#fff;font-weight:700;font-family:"Space Grotesk";font-size:13px}
+header h1{font-size:16.5px;margin:0;font-weight:700}
+header .tag{font-size:11.5px;color:var(--ink-faint);font-family:"Space Grotesk";text-transform:uppercase;letter-spacing:1px}
+.spacer{flex:1}
+.tabs{display:flex;gap:2px;margin-left:10px;background:var(--chip);border:1px solid var(--border);border-radius:9px;padding:2px}
+.vtab{border:none;background:transparent;color:var(--ink-soft);font:600 13.5px/1 Inter;padding:6px 14px;border-radius:7px;cursor:pointer}
+.vtab.on{background:var(--accent);color:#fff}
+.iconbtn{border:1px solid var(--border);background:var(--chip);color:var(--ink);border-radius:9px;height:32px;padding:0 11px;font-size:13.5px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.iconbtn:hover{border-color:var(--accent)}
+.tcount{display:flex;gap:6px}
+.tpill{font-size:12.5px;font-weight:600;padding:4px 9px;border-radius:99px;background:var(--chip);border:1px solid var(--border);white-space:nowrap}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.d-Hot{background:var(--hot)} .d-Warm{background:var(--warm)} .d-Cold{background:var(--cold)}
+
+.card{background:var(--panel);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow)}
+#rail{position:fixed;top:64px;left:12px;bottom:12px;width:340px;z-index:400;display:flex;flex-direction:column;overflow:hidden}
+#rail .sec{padding:12px 14px;border-bottom:1px solid var(--border)}
+#rail h3{margin:0 0 8px;font:700 11.5px "Space Grotesk";text-transform:uppercase;letter-spacing:.8px;color:var(--ink-faint)}
+input[type=search],select{width:100%;border:1px solid var(--border);background:var(--panel-solid);color:var(--ink);border-radius:9px;padding:7px 10px;font:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--border);background:var(--chip);color:var(--ink-soft);border-radius:99px;padding:5px 10px;font:600 12.5px Inter;cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip .dot{margin-right:4px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.lbl{font-size:12px;color:var(--ink-faint);margin:8px 0 4px}
+#list{flex:1;overflow:auto;padding:4px 6px}
+.li{display:flex;gap:10px;align-items:flex-start;padding:8px 8px;border-radius:10px;cursor:pointer}
+.li:hover{background:var(--chip)} .li.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.li .sc{font:700 15px "Space Grotesk";min-width:30px;text-align:center;border-radius:8px;padding:3px 0;color:#fff}
+.li .nm{font-weight:600;line-height:1.25} .li .sub{font-size:12px;color:var(--ink-faint);margin-top:2px}
+.listhead{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 2px;font-size:12px;color:var(--ink-faint)}
+.bg-Hot{background:var(--hot)} .bg-Warm{background:var(--warm)} .bg-Cold{background:var(--cold)}
+
+#legend{position:fixed;right:12px;bottom:12px;z-index:400;padding:10px 12px;font-size:12.5px;max-width:260px}
+#legend .lg{display:flex;align-items:center;gap:6px;margin:3px 0}
+#legend .rcsq{width:10px;height:10px;border:2px solid var(--accent);background:transparent;transform:rotate(45deg);display:inline-block;margin:0 3px}
+
+#drawer{position:fixed;top:64px;right:12px;bottom:12px;width:430px;z-index:450;overflow:auto;padding:16px 18px;display:none}
+#drawer.open{display:block}
+#drawer .x{position:absolute;top:10px;right:10px}
+.dname{font:700 19px "Space Grotesk";margin:0 30px 2px 0}
+.dorg{color:var(--ink-soft);font-size:13px}
+.tierbox{display:flex;gap:12px;align-items:center;margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--chip);border:1px solid var(--border)}
+.tierbox .big{font:700 28px "Space Grotesk";min-width:54px;text-align:center}
+.tbadge{display:inline-block;color:#fff;font-weight:700;font-size:12px;padding:3px 9px;border-radius:99px}
+.trait{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:7px 0;border-bottom:1px dashed var(--border)}
+.trait .ok{font-weight:700;color:var(--good)} .trait .no{color:var(--ink-faint)}
+.trait .tl{font-weight:600} .trait .tr{font-size:12px;color:var(--ink-faint)}
+.ev{font-size:12.5px;color:var(--ink-soft);background:var(--chip);border-left:3px solid var(--accent);padding:4px 8px;margin-top:4px;border-radius:0 6px 6px 0}
+.ev.warn{border-left-color:var(--bad)}
+.dsec{margin-top:14px} .dsec h4{margin:0 0 6px;font:700 11.5px "Space Grotesk";text-transform:uppercase;letter-spacing:.8px;color:var(--ink-faint)}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:13px}
+.kv .k{color:var(--ink-faint)}
+.next{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:color-mix(in srgb,var(--accent) 9%,transparent);font-size:13.5px}
+.guess{font-size:11.5px;color:var(--warm);font-weight:600}
+textarea{width:100%;min-height:60px;border:1px solid var(--border);background:var(--panel-solid);color:var(--ink);border-radius:9px;padding:7px 10px;font:inherit}
+.muted{color:var(--ink-faint);font-size:12px}
+
+#tableView{position:fixed;top:52px;left:0;right:0;bottom:0;z-index:420;background:var(--bg);display:none;flex-direction:column}
+#tableView.on{display:flex}
+body.tmode #rail,body.tmode #legend,body.tmode #drawer{display:none!important}
+.tv-head{padding:12px 18px;border-bottom:1px solid var(--border);background:var(--panel);display:flex;gap:10px;align-items:center}
+.tv-wrap{flex:1;overflow:auto}
+#tbl{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+#tbl th,#tbl td{padding:7px 10px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+#tbl th{position:sticky;top:0;background:var(--panel-solid);font:700 11.5px "Space Grotesk";text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);cursor:pointer;z-index:2}
+#tbl th.sorted::after{content:" ▾";color:var(--accent)} #tbl th.sorted.asc::after{content:" ▴"}
+#tbl tbody tr{cursor:pointer} #tbl tbody tr:hover{background:var(--chip)}
+#tbl td.c{text-align:center}
+
+#modal{position:fixed;inset:0;z-index:900;background:rgba(2,6,23,.45);display:none;align-items:center;justify-content:center}
+#modal.on{display:flex}
+#modal .card{width:min(760px,94vw);max-height:86vh;overflow:auto;padding:20px 24px;background:var(--panel-solid)}
+#modal h2{font:700 20px "Space Grotesk";margin:0 0 6px}
+#modal h3{font:700 14px "Space Grotesk";margin:18px 0 6px}
+#modal table{border-collapse:collapse;width:100%;font-size:13px}
+#modal td,#modal th{border-bottom:1px solid var(--border);padding:6px 8px;text-align:left;vertical-align:top}
+.draftnote{background:color-mix(in srgb,var(--warm) 18%,transparent);border:1px solid color-mix(in srgb,var(--warm) 50%,transparent);border-radius:10px;padding:8px 12px;font-size:13px;margin:10px 0}
+#spin{position:fixed;inset:0;display:grid;place-items:center;z-index:1000;background:var(--bg);font-family:"Space Grotesk"}
+@media (max-width:900px){#rail{width:calc(100% - 24px);bottom:auto;max-height:42vh}#drawer{width:calc(100% - 24px);top:auto;height:60vh}.tag,.tcount{display:none}}
+</style>
+</head>
+<body>
+<div id="spin">Loading facilitators…</div>
+<header>
+  <div class="logo">IF</div>
+  <div>
+    <h1>Facilitator Lead Map</h1>
+    <div class="tag">The Learnability · California SDP Independent Facilitators</div>
+  </div>
+  <div class="tabs"><button class="vtab on" data-v="map">Map</button><button class="vtab" data-v="table">Table</button></div>
+  <div class="spacer"></div>
+  <div class="tcount" id="tcount"></div>
+  <button class="iconbtn" id="srcBtn" title="Where every number comes from">ⓘ Sources &amp; rules</button>
+  <button class="iconbtn" id="themeBtn" title="Light / dark">◐</button>
+</header>
+
+<div id="map"></div>
+
+<aside id="rail" class="card">
+  <div class="sec">
+    <h3>Find facilitators</h3>
+    <input type="search" id="q" placeholder="Search name, organisation, city, bio…">
+    <div class="lbl">Lead tier</div>
+    <div class="chips" id="tierChips"></div>
+    <div class="row2">
+      <div><div class="lbl">Regional Center</div><select id="rcSel"><option value="">All 21</option></select></div>
+      <div><div class="lbl">Language</div><select id="langSel"><option value="">Any</option></select></div>
+    </div>
+    <div class="lbl">Must have (fit traits)</div>
+    <div class="chips" id="traitChips"></div>
+    <div class="row2">
+      <div><div class="lbl">Min fit score</div><select id="minSel"><option value="0">0+</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+      <div><div class="lbl">My outreach</div><select id="stSel"><option value="">Any status</option></select></div>
+    </div>
+  </div>
+  <div class="listhead"><span id="listCount"></span><a href="#" id="csvBtn">⭳ CSV of this list</a></div>
+  <div id="list"></div>
+</aside>
+
+<div id="legend" class="card">
+  <div class="lg"><span class="dot d-Hot"></span>Hot <span class="muted">— fit 4–5 + kids + open + ongoing budgets</span></div>
+  <div class="lg"><span class="dot d-Warm"></span>Warm <span class="muted">— fit 3–4</span></div>
+  <div class="lg"><span class="dot d-Cold"></span>Cold <span class="muted">— fit 0–2, adults-only, full, thin</span></div>
+  <div class="lg"><span class="rcsq"></span>Regional Center office <label class="muted"><input type="checkbox" id="rcToggle" checked> show</label></div>
+  <div class="muted" style="margin-top:4px">Bigger dot = higher fit score. Dot = centre of the IF's listed ZIP.</div>
+</div>
+
+<div id="drawer" class="card"><button class="iconbtn x" id="dx">✕</button><div id="dbody"></div></div>
+
+<div id="tableView">
+  <div class="tv-head"><b id="tvCount"></b><span class="muted">Uses the same filters as the map. Click a column to sort, a row to open.</span><div class="spacer"></div><button class="iconbtn" id="csvBtn2">⭳ Download CSV</button></div>
+  <div class="tv-wrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+</div>
+
+<div id="modal"><div class="card" id="mbody"></div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+"use strict";
+let DATA=[], SUM=null, MAP, LAYER, RCLAYER, SEL=null;
+const TRAIT_SHORT={school:"School-age",codes:"Ongoing/099-340",edu:"IEP/education",virtual:"Virtual",capacity:"Open capacity"};
+const F={q:"",tiers:new Set(["Hot","Warm","Cold"]),rc:"",lang:"",must:new Set(),min:0,st:""};
+const SORT={k:"tier",asc:false};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TIER_RANK={Hot:2,Warm:1,Cold:0};
+
+/* ---------- outreach tracking (stored only in this browser) ---------- */
+const STATUSES=[
+  ["", "Not contacted yet", null],
+  ["sent", "Emailed — no response yet", null],
+  ["opened", "Opened my email", "Warm"],
+  ["linkedin", "Connected on LinkedIn / engaged in SDP Facebook group", "Warm"],
+  ["onfile", "Said they'll keep us on file", "Warm"],
+  ["replied", "Replied: asked about FMS onboarding, pricing or programs", "Hot"],
+  ["family", "Has a family actively looking for tutoring", "Hot"],
+  ["noreply2", "No open/reply after two follow-ups", "Cold"],
+  ["noedu", "Says they don't handle educational vendors", "Cold"],
+];
+const ST_MAP=Object.fromEntries(STATUSES.map(s=>[s[0],s]));
+const LS_KEY="ifmap.outreach.v1";
+let OUT=JSON.parse(localStorage.getItem(LS_KEY)||"{}");
+const saveOut=()=>localStorage.setItem(LS_KEY,JSON.stringify(OUT));
+function liveTier(x){ // profile tier, overridden by engagement signals (per the Hot/Warm/Cold table)
+  const st=(OUT[x.id]||{}).status||""; const eng=ST_MAP[st]?ST_MAP[st][2]:null;
+  if(eng==="Hot"||eng==="Cold") return eng;
+  if(eng==="Warm") return x.tier==="Hot"?"Hot":"Warm";
+  return x.tier;
+}
+
+/* ---------- load ---------- */
+async function load(){
+  if(window.__DATA__){DATA=window.__DATA__["facilitators.json"];SUM=window.__DATA__["summary.json"];return;}
+  const [a,b]=await Promise.all([fetch("data/facilitators.json").then(r=>r.json()),fetch("data/summary.json").then(r=>r.json())]);
+  DATA=a; SUM=b;
+}
+
+function filtered(){
+  const q=F.q.trim().toLowerCase();
+  return DATA.filter(x=>{
+    const t=liveTier(x);
+    if(!F.tiers.has(t)) return false;
+    if(F.rc && !x.rcs.includes(F.rc)) return false;
+    if(F.lang && !x.langs.includes(F.lang)) return false;
+    if(x.score<F.min) return false;
+    for(const k of F.must) if(!x.pts[k]) return false;
+    if(F.st){const s=(OUT[x.id]||{}).status||""; if(F.st==="__none"? s!=="" : s!==F.st) return false;}
+    if(q){const hay=[x.name,x.org,x.city,x.county,x.bio,x.rcs.join(" "),Object.values(x.evidence).join(" ")].join(" ").toLowerCase(); if(!hay.includes(q)) return false;}
+    return true;
+  });
+}
+
+/* ---------- UI build ---------- */
+function buildControls(){
+  const tc={Hot:0,Warm:0,Cold:0}; DATA.forEach(x=>tc[liveTier(x)]++);
+  document.getElementById("tierChips").innerHTML=["Hot","Warm","Cold"].map(t=>`<button class="chip ${F.tiers.has(t)?"on":""}" data-t="${t}"><span class="dot d-${t}"></span>${t} · ${tc[t]}</button>`).join("");
+  document.getElementById("tcount").innerHTML=["Hot","Warm","Cold"].map(t=>`<span class="tpill"><span class="dot d-${t}"></span>${tc[t]} ${t}</span>`).join("");
+  document.getElementById("traitChips").innerHTML=SUM.traits.map(t=>`<button class="chip ${F.must.has(t.k)?"on":""}" data-k="${t.k}" title="${esc(t.rule)}">${TRAIT_SHORT[t.k]} · ${SUM.trait_counts[t.k]}</button>`).join("");
+}
+function initSelects(){
+  const rcs=Object.keys(SUM.regional_centers).sort();
+  document.getElementById("rcSel").innerHTML+=rcs.map(r=>`<option value="${esc(r)}">${esc(r)} (${(SUM.by_rc[r]||{}).total||0})</option>`).join("");
+  const lc={}; DATA.forEach(x=>x.langs.forEach(l=>lc[l]=(lc[l]||0)+1));
+  document.getElementById("langSel").innerHTML+=Object.entries(lc).sort((a,b)=>b[1]-a[1]).map(([l,n])=>`<option value="${esc(l)}">${esc(l)} (${n})</option>`).join("");
+  document.getElementById("stSel").innerHTML+=`<option value="__none">Not contacted yet</option>`+STATUSES.slice(1).map(s=>`<option value="${s[0]}">${esc(s[1])}</option>`).join("");
+}
+
+function color(t){return getComputedStyle(document.documentElement).getPropertyValue("--"+t.toLowerCase()).trim();}
+
+function render(){
+  buildControls();
+  const rows=filtered();
+  // list
+  document.getElementById("listCount").textContent=`${rows.length} of ${DATA.length} facilitators`;
+  const sorted=[...rows].sort((a,b)=>TIER_RANK[liveTier(b)]-TIER_RANK[liveTier(a)]||b.score-a.score||a.name.localeCompare(b.name));
+  document.getElementById("list").innerHTML=sorted.slice(0,400).map(x=>{const t=liveTier(x);return `<div class="li ${SEL===x.id?"sel":""}" data-id="${x.id}">
+    <div class="sc bg-${t}">${x.score}</div><div><div class="nm">${esc(x.name)}</div>
+    <div class="sub">${esc(x.org&&x.org!==x.name?x.org+" · ":"")}${esc(x.city||"")}${x.rcs.length?" · "+x.rcs.length+" RC"+(x.rcs.length>1?"s":""):""}${(OUT[x.id]||{}).status?" · ✉ "+esc(ST_MAP[OUT[x.id].status][1].split(/[—:(]/)[0].trim()):""}</div></div></div>`;}).join("");
+  // map
+  LAYER.clearLayers();
+  sorted.slice().reverse().forEach(x=>{
+    if(x.lat==null) return; const t=liveTier(x);
+    const m=L.circleMarker([x.lat,x.lon],{radius:4+x.score*1.6,color:SEL===x.id?color("accent"):"#fff",weight:SEL===x.id?3:1.2,fillColor:color(t),fillOpacity:.85});
+    m.bindTooltip(`<b>${esc(x.name)}</b><br>${t} · fit ${x.score}/5${x.loc==="rc_guess"?"<br><i>location guessed from Regional Center</i>":""}`);
+    m.on("click",()=>openDrawer(x.id)); LAYER.addLayer(m);
+  });
+  if(document.body.classList.contains("tmode")) renderTable(rows);
+}
+
+/* ---------- drawer ---------- */
+function openDrawer(id){
+  SEL=id; const x=DATA.find(d=>d.id===id); const t=liveTier(x); const o=OUT[id]||{};
+  const traitRows=SUM.traits.map(tr=>`<div class="trait"><div class="${x.pts[tr.k]?"ok":"no"}">${x.pts[tr.k]?"✓":"–"}</div><div>
+      <div class="tl">${esc(tr.label)}</div><div class="tr">${esc(tr.rule)}</div>
+      ${x.evidence[tr.k]?`<div class="ev">“${esc(x.evidence[tr.k])}”</div>`:`<div class="tr"><i>No public evidence found in the profile.</i></div>`}</div></div>`).join("");
+  const warns=[x.evidence.full?`<div class="ev warn">Capacity warning: “${esc(x.evidence.full)}”</div>`:"",
+               x.evidence.adult?`<div class="ev warn">Adult-focus phrase: “${esc(x.evidence.adult)}”</div>`:"",
+               x.listings>1?`<div class="ev">Listed ${x.listings} times in the directory; merged into one lead.</div>`:"",
+               x.loc==="rc_guess"?`<div class="ev">No ZIP on profile: pin placed near their regional center (guess).</div>`:""].join("");
+  const engTier=ST_MAP[o.status||""][2];
+  document.getElementById("dbody").innerHTML=`
+    <div class="dname">${esc(x.name)}</div>
+    <div class="dorg">${esc(x.org)}${x.city?" · "+esc(x.city)+(x.county?" ("+esc(x.county)+" County)":""):""}
+      ${x.loc==="rc_guess"?`<div class="guess">⚠ No ZIP on profile — pin placed at their first Regional Center (a guess).</div>`:""}
+      ${x.loc==="out_of_state"?`<div class="guess">⚠ Listed ZIP is outside California — not shown on the map.</div>`:""}</div>
+    <div class="tierbox"><div class="big num">${x.score}<span class="muted">/5</span></div>
+      <div><span class="tbadge bg-${t}">${t} lead</span>${engTier&&t!==x.tier?` <span class="muted">(profile says ${x.tier}; your outreach notes moved it)</span>`:""}
+      <div style="font-size:12.5px;margin-top:5px">${x.why.map(esc).join(" ")}</div></div></div>
+    <div class="dsec"><h4>Best next action</h4><div class="next">${esc(SUM.next_action[t])}</div></div>
+    <div class="dsec"><h4>Fit score — one point per trait</h4>${traitRows}${warns}</div>
+    <div class="dsec"><h4>My outreach (saved in this browser only)</h4>
+      <select id="stPick">${STATUSES.map(s=>`<option value="${s[0]}" ${s[0]===(o.status||"")?"selected":""}>${esc(s[1])}${s[2]?" → "+s[2]:""}</option>`).join("")}</select>
+      <textarea id="notePick" placeholder="Notes (e.g. date emailed, who replied)…" style="margin-top:6px">${esc(o.note||"")}</textarea></div>
+    <div class="dsec"><h4>Contact &amp; profile</h4><div class="kv">
+      ${x.phone?`<div class="k">Phone</div><div><a href="tel:${esc(x.phone)}">${esc(x.phone)}</a></div>`:""}
+      ${x.email?`<div class="k">Email</div><div><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></div>`:""}
+      ${x.web?`<div class="k">Website</div><div><a href="${esc(x.web)}" target="_blank" rel="noopener">${esc(x.web.replace(/^https?:\/\//,"").slice(0,40))}</a></div>`:""}
+      <div class="k">Directory</div><div><a href="${esc(x.profile)}" target="_blank" rel="noopener">Open SDP Network profile ↗</a></div>
+      <div class="k">Rate</div><div>${esc(x.cost||"—")}</div>
+      <div class="k">Regional Centers</div><div>${esc(x.rcs.join(", ")||"—")}</div>
+      <div class="k">Services ticked</div><div>${esc(x.services.join(", ")||"—")}</div>
+      <div class="k">Languages</div><div>${esc(x.langs.join(", ")||"—")}</div>
+      ${x.trained?`<div class="k">IF trained</div><div>${esc(x.trained)}</div>`:""}
+    </div></div>
+    <div class="dsec"><h4>Bio (opening lines)</h4><div class="muted" style="font-size:13px">${esc(x.bio)}${x.bio.length>=120?"…":""}</div></div>`;
+  document.getElementById("drawer").classList.add("open");
+  document.getElementById("stPick").onchange=e=>{OUT[id]={...(OUT[id]||{}),status:e.target.value};saveOut();openDrawer(id);render();};
+  document.getElementById("notePick").onchange=e=>{OUT[id]={...(OUT[id]||{}),note:e.target.value};saveOut();};
+  if(x.lat!=null && !document.body.classList.contains("tmode")) MAP.panTo([x.lat,x.lon]);
+  render();
+}
+
+/* ---------- table ---------- */
+const COLS=[["tier","Tier",x=>liveTier(x)],["score","Fit",x=>x.score],["name","Name",x=>x.name],["org","Organisation",x=>x.org],
+  ["city","City",x=>x.city],["rcs","Regional Centers",x=>x.rcs.join(", ")],
+  ...Object.keys(TRAIT_SHORT).map(k=>[k,TRAIT_SHORT[k],x=>x.pts[k]?1:0]),
+  ["langs","Languages",x=>x.langs.join(", ")],["cost","Rate",x=>x.cost],["status","My outreach",x=>((OUT[x.id]||{}).status?ST_MAP[OUT[x.id].status][1]:"")]];
+function sortVal(x,k){const c=COLS.find(c=>c[0]===k); if(k==="tier") return TIER_RANK[liveTier(x)]*10+x.score; return c[2](x);}
+function renderTable(rows){
+  document.getElementById("tvCount").textContent=`${rows.length} facilitators`;
+  rows=[...rows].sort((a,b)=>{const va=sortVal(a,SORT.k),vb=sortVal(b,SORT.k);const r=typeof va==="number"?va-vb:String(va).localeCompare(String(vb));return SORT.asc?r:-r;});
+  document.querySelector("#tbl thead").innerHTML="<tr>"+COLS.map(c=>`<th data-k="${c[0]}" class="${SORT.k===c[0]?"sorted"+(SORT.asc?" asc":""):""}">${esc(c[1])}</th>`).join("")+"</tr>";
+  document.querySelector("#tbl tbody").innerHTML=rows.map(x=>"<tr data-id='"+x.id+"'>"+COLS.map(c=>{const v=c[2](x);
+    if(c[0]==="tier") return `<td><span class="dot d-${v}"></span>${v}</td>`;
+    if(TRAIT_SHORT[c[0]]) return `<td class="c">${v?"✓":""}</td>`;
+    return `<td title="${esc(v)}">${esc(v)}</td>`;}).join("")+"</tr>").join("");
+}
+
+/* ---------- CSV ---------- */
+function csv(rows){
+  const head=["tier_now","profile_tier","fit_score",...Object.keys(TRAIT_SHORT),"name","organisation","city","zip","regional_centers","services","languages","rate","phone","email","website","directory_profile","my_status","my_notes","why"];
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const lines=[head.join(",")].concat(rows.map(x=>[liveTier(x),x.tier,x.score,...Object.keys(TRAIT_SHORT).map(k=>x.pts[k]?1:0),x.name,x.org,x.city,x.zip,x.rcs.join("; "),x.services.join("; "),x.langs.join("; "),x.cost,x.phone,x.email,x.web,x.profile,
+    (OUT[x.id]||{}).status?ST_MAP[OUT[x.id].status][1]:"",(OUT[x.id]||{}).note||"",x.why.join(" ")].map(q).join(",")));
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
+  a.download=`learnability_IF_leads_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+}
+
+/* ---------- sources modal ---------- */
+function sourcesModal(){
+  const s=SUM; const src=Object.values(s.sources).map(v=>`<tr><td><a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.label)}</a></td><td>${esc(v.note)}</td></tr>`).join("");
+  document.getElementById("mbody").innerHTML=`<button class="iconbtn" style="float:right" onclick="document.getElementById('modal').classList.remove('on')">✕</button>
+  <h2>Where every number comes from</h2>
+  <div class="draftnote"><b>Draft.</b> Directory fetched ${esc(s.fetched)} · ${s.count} of ${s.directory_total} listed facilitators · built ${esc(s.built)}. Scores use only what each IF wrote on their public profile, so a missing trait often means “they didn't say”, not “they don't”.</div>
+  <h3>Sources</h3><table>${src}</table>
+  <h3>Fit score — one point for each trait</h3><table><tr><th>Trait</th><th>Rule</th><th>IFs with it</th></tr>
+   ${s.traits.map(t=>`<tr><td><b>${esc(t.label)}</b></td><td>${esc(t.rule)}</td><td class="num">${s.trait_counts[t.k]}</td></tr>`).join("")}</table>
+  <p class="muted">Top 20% of IFs by fit = score ${s.top20_cutoff_score} or higher.</p>
+  <h3>How the tier is decided</h3><table>
+   <tr><td><span class="tbadge bg-Hot">Hot</span></td><td>Fit 4–5 <b>and</b> serves school-age kids <b>and</b> shows open capacity <b>and</b> ticks ongoing facilitation / spending plans. Or: you mark that they replied asking about FMS, pricing or programs, or have a family looking for tutoring.</td><td class="num">${s.tiers.Hot}</td></tr>
+   <tr><td><span class="tbadge bg-Warm">Warm</span></td><td>Everything in between (fit 3–4, or planning-focused). Or: you mark they opened your email, connected on LinkedIn, or will keep you on file.</td><td class="num">${s.tiers.Warm}</td></tr>
+   <tr><td><span class="tbadge bg-Cold">Cold</span></td><td>Fit 0–2, or mentions adults/seniors but never children, or mentions a waitlist, or has almost no bio. Or: you mark no reply after two follow-ups, or they don't handle education vendors.</td><td class="num">${s.tiers.Cold}</td></tr></table>
+  <p class="muted">Counts above are profile-only. Your outreach marks are saved in this browser only (nothing is sent anywhere); export them with the CSV button.</p>
+  <h3>Map placement</h3><p class="muted">${s.located.zip} pinned at their ZIP's centre (nudged slightly so neighbours don't overlap) · ${s.located.rc_guess} with no ZIP pinned at their first Regional Center's office (marked as a guess) · ${s.located.out_of_state+s.located.none} not mapped (ZIP outside California or no location at all; still in the list and table).</p>`;
+  document.getElementById("modal").classList.add("on");
+}
+
+/* ---------- wire up ---------- */
+let TILE;
+function setTiles(){
+  const dark=document.documentElement.dataset.theme==="dark";
+  if(TILE) MAP.removeLayer(TILE);
+  TILE=L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${dark?"Dark":"Light"}_Gray_Base/MapServer/tile/{z}/{y}/{x}`,{maxZoom:16,attribution:"Tiles &copy; Esri · IF data: The SDP Network (PPL / CA DDS)"}).addTo(MAP);
+}
+async function main(){
+  await load();
+  document.documentElement.dataset.theme=localStorage.getItem("ifmap.theme")||"light";
+  MAP=L.map("map",{zoomControl:false,preferCanvas:true}).setView([36.9,-119.6],6);
+  L.control.zoom({position:"bottomleft"}).addTo(MAP); setTiles();
+  MAP.fitBounds([[32.5,-124.4],[42,-114.1]],{paddingTopLeft:[360,10]});
+  LAYER=L.layerGroup().addTo(MAP);
+  RCLAYER=L.layerGroup().addTo(MAP);
+  Object.entries(SUM.regional_centers).forEach(([k,r])=>{
+    const n=(SUM.by_rc[k]||{}); const ic=L.divIcon({className:"",html:`<div style="width:12px;height:12px;border:2.5px solid ${color("accent")};background:${color("panel-solid")};transform:rotate(45deg)"></div>`,iconSize:[12,12]});
+    L.marker([r.lat,r.lon],{icon:ic}).bindTooltip(`<b>${esc(r.name)}</b><br>${esc(r.city)} (approx.)<br>${n.total||0} listed IFs serve it · ${n.Hot||0} Hot`).on("click",()=>{F.rc=k;document.getElementById("rcSel").value=k;render();}).addTo(RCLAYER);
+  });
+  initSelects(); render();
+  document.getElementById("spin").remove();
+
+  document.getElementById("q").oninput=e=>{F.q=e.target.value;render();};
+  document.getElementById("rcSel").onchange=e=>{F.rc=e.target.value;render();};
+  document.getElementById("langSel").onchange=e=>{F.lang=e.target.value;render();};
+  document.getElementById("minSel").onchange=e=>{F.min=+e.target.value;render();};
+  document.getElementById("stSel").onchange=e=>{F.st=e.target.value;render();};
+  document.getElementById("tierChips").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;const t=b.dataset.t;F.tiers.has(t)?F.tiers.delete(t):F.tiers.add(t);render();};
+  document.getElementById("traitChips").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;F.must.has(k)?F.must.delete(k):F.must.add(k);render();};
+  document.getElementById("list").onclick=e=>{const r=e.target.closest("[data-id]");if(r)openDrawer(r.dataset.id);};
+  document.getElementById("dx").onclick=()=>{document.getElementById("drawer").classList.remove("open");SEL=null;render();};
+  document.getElementById("rcToggle").onchange=e=>e.target.checked?RCLAYER.addTo(MAP):MAP.removeLayer(RCLAYER);
+  document.getElementById("csvBtn").onclick=e=>{e.preventDefault();csv(filtered());};
+  document.getElementById("csvBtn2").onclick=()=>csv(filtered());
+  document.getElementById("srcBtn").onclick=sourcesModal;
+  document.getElementById("modal").onclick=e=>{if(e.target.id==="modal")e.target.classList.remove("on");};
+  document.getElementById("themeBtn").onclick=()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==="dark"?"light":"dark";localStorage.setItem("ifmap.theme",d.dataset.theme);setTiles();render();};
+  document.querySelectorAll(".vtab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".vtab").forEach(x=>x.classList.toggle("on",x===b));
+    const tm=b.dataset.v==="table";document.body.classList.toggle("tmode",tm);document.getElementById("tableView").classList.toggle("on",tm);if(!tm)MAP.invalidateSize();render();});
+  document.querySelector("#tbl thead").onclick=e=>{const th=e.target.closest("th");if(!th)return;const k=th.dataset.k;SORT.asc=SORT.k===k?!SORT.asc:false;SORT.k=k;render();};
+  document.querySelector("#tbl tbody").onclick=e=>{const r=e.target.closest("tr");if(!r)return;document.querySelector('.vtab[data-v="map"]').click();openDrawer(r.dataset.id);};
+}
+main().catch(e=>{document.getElementById("spin").textContent="Could not load data: "+e;});
+</script>
+</body>
+</html>
