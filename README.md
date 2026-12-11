@@ -19,51 +19,69 @@ and Corner Health tools:
 ## What's on the map
 
 Every IF listed on **The SDP Network** directory (run by PPL for California DDS),
-pinned at the centre of the ZIP code on their profile, coloured by lead tier.
-The tier combines **service fit** (how well their work overlaps what The
-Learnability teaches) with **priority signals** (target community, how recently
-they were trained, whether they work virtually):
+pinned at the centre of the ZIP code on their profile, coloured by **lead tier**.
+The tier comes from one blended **lead score** that answers two questions at once:
+**how lucrative is this partner to land** (the size of their referral network) and
+**why would they want us** (pain points our online tutoring solves). Every weight
+lives in plain text in `pipeline/config.py`.
 
 | Tier | Rule | Next action |
 |---|---|---|
-| 🔴 **Hot** | Fits **2+** of our service traits **and** has a priority signal (target community, freshly active, or works virtually) **and** not waitlisted / adults-only / a thin profile | Send 1-page vendor sheet, offer 10-min intro call or free-trial link |
-| 🟠 **Warm** | Some real service fit (1+ trait) but no priority signal yet, or currently waitlisted | Monthly value check-in + a Parent Guide article |
-| ⚪ **Cold** | No overlap with our services, or adults/seniors only, or an almost empty profile | Deprioritise / archive |
+| 🔴 **Hot** | Lead score **12+** — biggest network and/or strongest reason they'd want us (top ~11%) | Send 1-page vendor sheet, offer 10-min intro call or free-trial link |
+| 🟠 **Warm** | Lead score **8–11** — moderate reach / pain | Monthly value check-in + a Parent Guide article |
+| ⚪ **Cold** | Lead score **under 8** — small footprint, little reason/way to help, adults-only, or a near-empty profile | Deprioritise / archive |
 
-Click any facilitator to see: their fit score, a ✓/– for each trait **with the
-exact quote that earned it**, the priority signals, contact details (incl. any
-website/social they list), and a link back to their directory profile.
+Click any facilitator to see: their lead score, a **suggested outreach message**
+built from their own factors, a **"why now"** hook, the full score breakdown **with
+the exact quote behind each point**, contact details (incl. any website/social they
+list), and a link back to their directory profile.
 
-### Service fit — one point per trait (max 5)
+### The lead score (every weight editable in `config.py`)
 
-How well each facilitator's own words overlap with what The Learnability serves.
-All patterns run over the **full** profile text.
+All patterns run over the **full** profile text. A waitlisted facilitator scores
+**up**, not down — they're stretched and need to offload academic help.
 
-| Trait | How it's detected |
+**Network / reach — how lucrative to land**
+
+| Factor | Weight |
 |---|---|
-| Serves school-age kids | Bio mentions children, youth, teens, students, school age, K-12, transition-age… |
-| Academic / subject tutoring | Bio mentions tutoring, academics, homework, **math**, STEM, literacy, study skills or test prep — the subjects we teach (not just English) |
-| Nonverbal / AAC communication | Bio mentions nonverbal/nonspeaking clients, AAC, communication devices, PECS or apraxia |
-| Behavioral & social-skills support | Bio mentions behavior support, ABA, BCBA/RBT, social skills, self-regulation or social-emotional work |
-| Special-ed / IEP background | Bio mentions IEPs, special ed, autism, teaching, ADHD/dyslexia, or being the parent of a child with a disability |
+| Serves 9+ of 21 regional centers / 3–8 / 2 | +3 / +2 / +1 |
+| Runs group programs (workshops, webinars, support groups) | +3 |
+| Organisation / nonprofit / team | +2 |
+| Own website / social / multiple listings / multilingual / "statewide" | +1 each |
 
-### Priority signals (used for tiering, not the /5)
+**Pain — why they'd want us**
 
-| Signal | What it means |
+| Factor | Weight |
 |---|---|
-| **Target community** | Serves a community we've historically won referrals in — **Hispanic, Korean, Vietnamese or South Asian**. From the directory's Languages field, or phrases in the bio. *South Asian is bio-only and weaker* — the directory lists no South Asian language. |
-| Works virtually | Mentions virtual/Zoom/online/remote — a plus because our tutoring is online |
-| Open capacity | Says they're accepting clients or run open sessions (and no waitlist phrase) |
-| Freshly active | Registered as an IF in 2024 or later — likely still building a client base (from the "IF trained" date) |
-| Own website / social | Links their own site or social accounts — actively marketing |
+| Serves school-age kids but isn't a tutor (the gap we fill) | +3 |
+| Names academic struggle / learning loss | +2 |
+| Serves families navigating an overwhelming system | +2 |
+| At capacity / waitlisted (stretched → we offload) | +2 |
+| Solo operator / transition-age youth / behavioral-special-ed needs | +1 each |
+
+**Engagement readiness** (down-weighted old factors): works virtually +2; freshly
+active, accepting clients, detailed profile, target community (Hispanic/Korean/
+Vietnamese/South Asian) +1 each.
+
+**Penalties:** thin profile −4, adults-only −3.
+
+### Suggested outreach message + "why now"
+
+Each lead carries a ready-to-edit draft email assembled from its own factors — it
+names the facilitator, their region and language, the specific reason we'd help, and
+one **cited "why now"** hook about a recent change (e.g. the 2024 ESSER tutoring
+funding cliff, rising special-ed caseloads, or SDP's fast enrolment growth). These
+hooks are **market-level** (statewide or by county) because the directory has no
+per-facilitator news — **verify before sending.** Copy the message with one click,
+or export all of them (plus contacts and scores) via **⭳ CSV**.
 
 ### Outreach tracking (the "engagement" half of the tiers)
 
 In each facilitator's panel you can mark what happened after you reached out
 (opened, connected on LinkedIn, replied asking about pricing, no reply after two
-follow-ups…). The tier updates live, following the Hot/Warm/Cold engagement
-column of the rubric. **These notes are saved only in your own browser** — nothing
-is sent anywhere. Use **⭳ CSV** to export your list with your notes.
+follow-ups…). The tier updates live. **These notes are saved only in your own
+browser** — nothing is sent anywhere. Use **⭳ CSV** to export your list with notes.
 
 ---
 
@@ -88,7 +106,16 @@ is sent anywhere. Use **⭳ CSV** to export your list with your notes.
   LinkedIn/Facebook/Instagram (login-walled, and against their terms).
 - **No caseload data.** The directory does not publish how many cases anyone has
   handled, so nobody is ranked by experience or how busy they are. "Freshly
-  active" (the IF-trained date) is the closest honest proxy.
+  active" (the IF-trained date) is the closest honest proxy. Network size is
+  inferred from reach proxies (regional-center coverage, group programs, team,
+  web/social), not from an actual follower or client count.
+- **"Why now" is market-level, not personal.** The recent-change hooks are real,
+  dated and cited, but they describe statewide or county trends (e.g. the 2024
+  ESSER tutoring-funding cliff), not news about a specific facilitator — the
+  directory carries no per-person news. **Verify a hook before sending.**
+- **Draft messages are drafts.** Each suggested message is assembled from detected
+  factors as a starting point. Read and edit it (and confirm the "why now") before
+  you send — it is never auto-sent, and nothing leaves your browser.
 - **Locations are ZIP-level.** Pins sit at the ZIP centre (slightly nudged so
   neighbours don't overlap). IFs with no ZIP are pinned at their first Regional
   Center's office and marked as a guess.
@@ -102,10 +129,10 @@ is sent anywhere. Use **⭳ CSV** to export your list with your notes.
 ## How it's built
 
 ```
-pipeline/config.py             all rules, patterns, tiers, sources, Regional Center list
+pipeline/config.py             all rules, patterns, factor WEIGHTS, tier cut-offs, "why now" hooks, sources, RC list
 pipeline/fetch_sdp_network.py  fetches the public directory -> pipeline/data/sdp_network_extract.json
 pipeline/convert_browser_extract.py  (draft only) turns the browser-captured rows into the same extract file
-pipeline/build.py              merges duplicates, geocodes ZIPs, scores, tiers -> web/data/*.json + leads.csv
+pipeline/build.py              merges duplicates, geocodes ZIPs, scores/tiers, drafts outreach messages -> web/data/*.json + leads.csv
 pipeline/build_web.py          web/app.html -> web/index.html + web/standalone.html
 web/                           the site GitHub Pages serves
 ```
