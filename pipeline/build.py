@@ -295,39 +295,107 @@ SHEET_NOTES = os.path.join(ROOT, "pipeline", "data", "sheet_notes.csv")
 SHEET_MINE = ["Status", "Last contact", "Notes"]     # columns you fill in; kept across rebuilds
 
 
-def export_sheet(out):
-    """Lean CSV for Google Sheets: Hot + Warm only, one row per lead.
-    To keep your notes after a rebuild: download the sheet as CSV, save it as
-    pipeline/data/sheet_notes.csv, rebuild — Status / Last contact / Notes are
-    carried over by the ID column."""
+# Revenue assumptions shown at the top of the sheet: (label, low, likely, high).
+# PLACEHOLDERS — edit them in the sheet; every estimate recalculates.
+SHEET_ASSUME = [
+    ("Clients per facilitator", 10, 20, 30),
+    ("Share of their clients who are school-age", 0.20, 0.35, 0.50),
+    ("Share of those families who sign up with us", 0.02, 0.05, 0.10),
+    ("Revenue per family per year ($)", 2000, 3000, 4000),
+    ("Multiplier if they run group programs", 1.0, 1.25, 1.5),
+    ("Multiplier if profile never mentions kids", 0.0, 0.25, 0.5),
+]
+SHEET_HEAD_ROW = len(SHEET_ASSUME) + 5
+
+
+def read_my_notes():
+    """Status / Last contact / Notes from a CSV downloaded from the sheet, keyed by ID."""
     mine = {}
-    if os.path.exists(SHEET_NOTES):
-        for row in csv.DictReader(open(SHEET_NOTES, encoding="utf-8-sig")):
-            if row.get("ID"):
-                mine[row["ID"]] = [row.get(c, "") for c in SHEET_MINE]
+    if not os.path.exists(SHEET_NOTES):
+        return mine
+    head = None
+    for row in csv.reader(open(SHEET_NOTES, encoding="utf-8-sig")):
+        if head is None:
+            if "ID" in row and "Status" in row:
+                head = row
+            continue
+        d = dict(zip(head, row))
+        if d.get("ID"):
+            mine[d["ID"]] = [d.get(c, "") for c in SHEET_MINE]
+    return mine
+
+
+def export_sheet(out):
+    """Lean list for Google Sheets (Hot + Warm): leads_sheet.csv (plain) and
+    leads_sheet.xlsx (assumptions on top + revenue-estimate formulas).
+    To keep your notes after a rebuild: download the sheet as CSV, save it as
+    pipeline/data/sheet_notes.csv, rebuild."""
+    mine = read_my_notes()
     cols = (["Tier", "Score", "Name", "Organisation", "Email", "Phone"] + SHEET_MINE +
-            ["Talking points", "City", "Languages", "Org size", "Regional centers", "Website", "Profile", "ID"])
+            ["Rev low", "Rev likely", "Rev high", "Account likely", "Talking points", "City", "Languages",
+             "Serves kids", "Runs groups", "Account", "Regional centers", "Website", "Profile", "ID"])
     rows = [x for x in out if x["tier"] in C.SHEET_TIERS]
+    def base(x):
+        pts = "\n".join("• " + p["t"] + (f' — "{p["q"]}"' if p["q"] else "")
+                        for p in x["points"] if not p["t"].startswith("Ticked"))
+        return ([x["tier"], x["score"], x["name"], x["org"], x["email"], x["phone"]] + mine.get(x["id"], ["", "", ""]),
+                [pts, x["city"], ", ".join(x["langs"]), "Y" if "school" in x["factors"] else "",
+                 "Y" if x["flags"]["groups"] else "", x["account"], x["rc_count"], x["web"], x["profile"], x["id"]])
     with open(os.path.join(OUT, "leads_sheet.csv"), "w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh); w.writerow(cols)
+        w = csv.writer(fh); w.writerow([c for c in cols if not c.startswith(("Rev ", "Account likely"))])
         for x in rows:
-            pts = "\n".join("• " + p["t"] + (f' — "{p["q"]}"' if p["q"] else "")
-                            for p in x["points"] if not p["t"].startswith("Ticked"))
-            w.writerow([x["tier"], x["score"], x["name"], x["org"], x["email"], x["phone"]]
-                       + mine.get(x["id"], ["", "", ""])
-                       + [pts, x["city"], ", ".join(x["langs"]), x["org_size"] if x["org_size"] > 1 else "",
-                          x["rc_count"], x["web"], x["profile"], x["id"]])
+            l, r = base(x); w.writerow(l + r)
+    try:
+        from openpyxl import Workbook
+        from openpyxl.styles import Alignment, Font, PatternFill
+    except ImportError:
+        print("openpyxl not installed — skipped leads_sheet.xlsx"); return len(rows)
+    wb = Workbook(); ws = wb.active; ws.title = "Leads"
+    bold, edit = Font(bold=True), PatternFill("solid", fgColor="FFF2CC")
+    ws["A1"] = "ASSUMPTIONS — edit the yellow cells; the revenue columns recalculate. These are placeholders, not measured."
+    ws["A1"].font = bold
+    for j, t in enumerate(["Low", "Likely", "High"]):
+        ws.cell(2, 5 + j, t).font = bold
+    for i, (label, *vals) in enumerate(SHEET_ASSUME):
+        ws.cell(3 + i, 1, label)
+        for j, v in enumerate(vals):
+            c = ws.cell(3 + i, 5 + j, v); c.fill = edit
+            c.number_format = "0%" if "Share" in label else ("$#,##0" if "$" in label else "0.00")
+    ws.cell(3 + len(SHEET_ASSUME), 1, "Estimate per row = one facilitator, per year. 'Account likely' adds up everyone in the same organisation.")
+    H = SHEET_HEAD_ROW
+    for j, c in enumerate(cols):
+        ws.cell(H, 1 + j, c).font = bold
+    ci = {c: i + 1 for i, c in enumerate(cols)}
+    from openpyxl.utils import get_column_letter as L
+    kids, grp, acct, likely = L(ci["Serves kids"]), L(ci["Runs groups"]), L(ci["Account"]), L(ci["Rev likely"])
+    last = H + len(rows)
+    for n, x in enumerate(rows):
+        r = H + 1 + n
+        l, rgt = base(x)
+        for j, v in enumerate(l): ws.cell(r, 1 + j, v)
+        for j, v in enumerate(rgt): ws.cell(r, ci["Talking points"] + j, v)
+        for k, a in enumerate("EFG"):     # low / likely / high assumption columns
+            f = (f'=ROUND(${a}$3*${a}$4*${a}$5*${a}$6*IF({grp}{r}="Y",${a}$7,1)*IF({kids}{r}="Y",1,${a}$8),0)')
+            ws.cell(r, ci["Rev low"] + k, f).number_format = "$#,##0"
+        ws.cell(r, ci["Account likely"],
+                f'=IF({acct}{r}="","",SUMIF(${acct}${H+1}:${acct}${last},{acct}{r},${likely}${H+1}:${likely}${last}))').number_format = "$#,##0"
+        ws.cell(r, ci["Talking points"]).alignment = Alignment(wrap_text=True, vertical="top")
+    ws.freeze_panes = ws.cell(H + 1, 4)
+    for c, wd in {"Name": 24, "Organisation": 24, "Email": 26, "Notes": 30, "Talking points": 70, "Profile": 20}.items():
+        ws.column_dimensions[L(ci[c])].width = wd
+    wb.save(os.path.join(OUT, "leads_sheet.xlsx"))
     return len(rows)
 
 
 def main():
     raw = json.load(open(SRC, encoding="utf-8"))
     recs, meta = dedupe(raw["records"]), raw["meta"]
-    orgs = {}
+    orgs, org_names = {}, {}
     for r in recs:
         r["org_key"] = org_key(r)
         if r["org_key"]:
             orgs.setdefault(r["org_key"], []).append(r["name"])
+            org_names.setdefault(r["org_key"], []).append(r.get("org") or "")
     for r in recs:
         peers = orgs.get(r["org_key"], [])
         r["org_size"] = max(1, len(peers))
@@ -345,6 +413,7 @@ def main():
             "web": s["site"] or r.get("web", ""), "trained": r.get("trained", ""), "bio": r.get("bio", ""),
             "profile": C.SOURCES["sdp_network"]["url"] + "?id=" + r["id"],
             "listings": r.get("listings", 1), "org_peers": r["org_peers"],
+            "account": (max(set(org_names[r["org_key"]]), key=org_names[r["org_key"]].count) or r["org_key"][2:]) if r["org_size"] > 1 else "",
             **s,
         })
     for x in out:
