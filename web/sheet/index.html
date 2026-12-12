@@ -61,6 +61,19 @@ thead th[draggable=true]{cursor:grab}
 thead th.over{box-shadow:inset 3px 0 0 var(--accent)}
 .rz{position:absolute;top:0;right:0;width:7px;height:100%;cursor:col-resize}
 .rz:hover,.rz.on{background:var(--accent)}
+.fb{all:unset;cursor:pointer;margin-left:5px;padding:0 4px;border-radius:3px;color:var(--muted);font-size:11px}
+.fb:hover{background:var(--line)}
+.fb.on{background:var(--accent);color:#fff}
+thead th{padding-right:14px}
+#fpop{position:fixed;z-index:20;width:260px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px;display:none;font-size:13px}
+#fpop.on{display:block}
+#fpop input[type=search]{width:100%;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+#fpop .acts{display:flex;gap:6px;margin:7px 0}
+#fpop .acts button{flex:1;padding:3px 6px;font-size:12px}
+#fpop .list{max-height:260px;overflow:auto;border-top:1px solid var(--line);padding-top:5px}
+#fpop label{display:flex;gap:7px;align-items:center;padding:2px 2px;cursor:pointer}
+#fpop label span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fpop label i{font-style:normal;color:var(--muted);font:11px var(--mono)}
 thead th .ar{color:var(--accent);margin-left:3px}
 td.rn,th.rn{position:sticky;left:0;z-index:2;background:var(--head);color:var(--muted);text-align:right;font:12px var(--mono)}
 td.nm,th.nm{position:sticky;left:40px;z-index:2;background:var(--panel)}
@@ -116,6 +129,7 @@ tr.detail td{white-space:normal;overflow:visible;background:var(--bg);padding:12
     <div><h2>Data</h2><ul>
       <li>Public SDP Network directory, read <span id="gDate"></span>. <span id="gListings"></span> listings, <span id="gTotal"></span> people.</li>
       <li>Every point is something they wrote. Click a name for the quote.</li>
+      <li>Use ▾ on any column heading to tick the values you want to see.</li>
     </ul></div>
     <div><h2>Caveats</h2><ul>
       <li>Blank means they did not say it.</li>
@@ -132,11 +146,14 @@ tr.detail td{white-space:normal;overflow:visible;background:var(--bg);padding:12
   <select id="fRc" aria-label="Filter by regional center"><option value="">Any regional center</option></select>
   <select id="fStatus" aria-label="Filter by status"><option value="*">Any status</option><option value="">No status yet</option></select>
   <span class="grow"></span>
+  <button class="btn" id="clearF" hidden>Clear column filters</button>
   <button class="btn" id="resetCols">Reset columns</button>
   <span class="note" id="saveNote">Notes are saved in this browser only.</span>
   <button class="btn" id="copyCsv">Copy rows as CSV</button>
 </div>
 <div id="wrap"><table id="tbl"><colgroup id="cg"></colgroup><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
+
+<div id="fpop" role="dialog" aria-label="Column filter"></div>
 
 <script>
 const EMBED=/*__DATA__*/null;
@@ -157,10 +174,10 @@ const host=u=>String(u||"").replace(/^https?:\/\/(www\.)?/,"").split(/[/?]/)[0];
 const cp=v=>v?`<span class="copyable" title="Click to copy">${esc(v)}</span>`:"";
 // key, label, sort value, cell html (null = editable), class, default width
 const COLS=[
- ["tier","Tier",r=>r.tier,r=>`<span class="pill ${r.tier}">${r.tier}</span>`,"",66],
- ["score","Score",r=>r.score,r=>r.score,"num",62],
+ ["tier","Tier",r=>r.tier,r=>`<span class="pill ${r.tier}">${r.tier}</span>`,"",80],
+ ["score","Score",r=>r.score,r=>r.score,"num",82],
  ["org","Organisation",r=>r.org.toLowerCase(),r=>esc(r.org),"",200],
- ["est","Est. revenue / yr",est,r=>money(est(r)),"num",130],
+ ["est","Est. revenue / yr",est,r=>money(est(r)),"num",158],
  ["needs","Needs mentioned",r=>r.needs.length,r=>esc(r.needs.map(n=>n.t).join(", ")),"",260],
  ["email","Email",r=>r.email,r=>cp(r.email),"",220],
  ["phone","Phone",r=>r.phone,r=>cp(r.phone),"",112],
@@ -191,12 +208,24 @@ function layout(){
   $("cg").innerHTML=`<col style="width:40px"><col data-k="name" style="width:${wOf("name")}px">`+cs.map(c=>{tot+=wOf(c[0]);return `<col data-k="${c[0]}" style="width:${wOf(c[0])}px">`;}).join("");
   $("tbl").style.width=tot+"px";
 }
-function visible(){
+/* ---- per-column checkbox filters ---- */
+const BLANK="(blank)", FILT={};
+const nt=r=>NOTES[r.id]||{};
+const FV={name:r=>[r.name],tier:r=>[r.tier],score:r=>[r.score],org:r=>[r.org],est:r=>[money(est(r))],needs:r=>r.needs.map(n=>n.t),
+  email:r=>[r.email],phone:r=>[r.phone],email2:r=>r.email2.split(", "),phone2:r=>r.phone2.split(", "),web:r=>[host(r.web)],
+  social:r=>r.social.map(u=>host(u).split(".")[0]),city:r=>[r.city],county:r=>[r.county],zip:r=>[r.zip],rcs:r=>r.rcs,rate:r=>[r.rate],
+  trained:r=>[r.trained],n:r=>[r.n],kids:r=>[r.kids],groups:r=>[r.groups?"Yes":""],langs:r=>r.langs.split(", "),
+  status:r=>[nt(r).status],last:r=>[nt(r).last],notes:r=>[nt(r).notes]};
+function vals(k,r){const a=FV[k](r).map(x=>x==null||x===""?"":String(x)).filter(Boolean); return a.length?a:[BLANK];}
+function passCols(r,skip){for(const k in FILT){if(k===skip) continue; if(!vals(k,r).some(x=>FILT[k].has(x))) return false;} return true;}
+
+function visible(skip){
   const q=$("q").value.trim().toLowerCase(), fs=$("fStatus").value, rc=$("fRc").value;
   let v=ROWS.filter(r=>tiers.has(r.tier)
     && (!q||(r.name+" "+r.org+" "+r.city).toLowerCase().includes(q))
     && (!rc||r.rcs.includes(rc))
-    && (fs==="*"||((NOTES[r.id]||{}).status||"")===fs));
+    && (fs==="*"||((NOTES[r.id]||{}).status||"")===fs)
+    && passCols(r,skip));
   if(sortK){const c=sortK==="name"?[0,0,r=>r.name.toLowerCase()]:CK[sortK];
     v=v.slice().sort((a,b)=>{const x=c[2](a),y=c[2](b);return (x<y?-1:x>y?1:a.i-b.i)*sortDir});}
   return v;
@@ -218,13 +247,51 @@ function detail(r){
 function render(){
   const v=visible(), cs=order(), ar=k=>sortK===k?`<span class="ar">${sortDir>0?"▲":"▼"}</span>`:"";
   layout();
-  $("head").innerHTML=`<th class="rn nosort"></th><th class="nm" data-s="name" style="position:sticky">Name${ar("name")}<span class="rz" data-rz="name"></span></th>`+
-    cs.map(c=>`<th data-s="${c[0]}" draggable="true" style="position:sticky">${c[1]}${ar(c[0])}<span class="rz" data-rz="${c[0]}"></span></th>`).join("");
+  $("head").innerHTML=`<th class="rn nosort"></th><th class="nm" data-s="name" style="position:sticky">Name${ar("name")}${fbtn("name")}<span class="rz" data-rz="name"></span></th>`+
+    cs.map(c=>`<th data-s="${c[0]}" draggable="true" style="position:sticky">${c[1]}${ar(c[0])}${fbtn(c[0])}<span class="rz" data-rz="${c[0]}"></span></th>`).join("");
+  $("clearF").hidden=!Object.keys(FILT).length;
   $("body").innerHTML=v.map((r,i)=>`<tr data-id="${r.id}"><td class="rn">${i+1}</td>
     <td class="nm"><button aria-expanded="${open.has(r.id)}" title="Show talking points">${esc(r.name)}</button></td>`+
     cs.map(c=>`<td class="${c[4]||""}" data-c="${c[0]}">${c[3]?c[3](r):edCell(c[0],r)}</td>`).join("")+`</tr>`+(open.has(r.id)?detail(r):"")).join("");
   totals(v);
 }
+const fbtn=k=>`<button class="fb ${FILT[k]?"on":""}" data-f="${k}" draggable="false" title="Filter this column" aria-label="Filter this column">▾</button>`;
+let popK=null, popQ="";
+function popList(){
+  const k=popK, cnt=new Map();
+  visible(k).forEach(r=>vals(k,r).forEach(x=>cnt.set(x,(cnt.get(x)||0)+1)));
+  if(FILT[k]) FILT[k].forEach(x=>{if(!cnt.has(x))cnt.set(x,0);});
+  const num=x=>/^\$?[\d,.]+$/.test(x)?parseFloat(x.replace(/[$,]/g,"")):null;
+  let a=[...cnt.keys()].sort((x,y)=>x===BLANK?1:y===BLANK?-1:(num(x)!=null&&num(y)!=null?num(x)-num(y):x.localeCompare(y)));
+  const ql=popQ.toLowerCase(); if(ql) a=a.filter(x=>x.toLowerCase().includes(ql));
+  $("fpop").querySelector(".list").innerHTML=a.map(x=>`<label><input type="checkbox" value="${esc(x)}" ${!FILT[k]||FILT[k].has(x)?"checked":""}><span title="${esc(x)}">${esc(x)}</span><i>${cnt.get(x)}</i></label>`).join("")||'<div class="note">No values</div>';
+  return a;
+}
+function openPop(k,btn){
+  popK=k; popQ=""; const p=$("fpop"), b=btn.getBoundingClientRect();
+  p.innerHTML=`<input type="search" id="fpopQ" placeholder="Search values" aria-label="Search values">
+    <div class="acts"><button class="btn" data-a="all">Select all</button><button class="btn" data-a="none">Untick all</button></div><div class="list"></div>`;
+  p.classList.add("on"); p.style.top=Math.min(b.bottom+4,innerHeight-360)+"px"; p.style.left=Math.max(8,Math.min(b.left,innerWidth-272))+"px";
+  popList(); $("fpopQ").focus();
+}
+function closePop(){popK=null;$("fpop").classList.remove("on");}
+$("fpop").addEventListener("input",e=>{if(e.target.id==="fpopQ"){popQ=e.target.value;popList();}});
+$("fpop").addEventListener("change",e=>{
+  if(e.target.type!=="checkbox") return; const k=popK;
+  if(!FILT[k]){FILT[k]=new Set(); visible(k).forEach(r=>vals(k,r).forEach(x=>FILT[k].add(x)));}
+  e.target.checked?FILT[k].add(e.target.value):FILT[k].delete(e.target.value); render();
+});
+$("fpop").addEventListener("click",e=>{
+  const a=e.target.closest("[data-a]"); if(!a) return; const k=popK, shown=popList();
+  if(a.dataset.a==="all"){ if(popQ){FILT[k]=FILT[k]||new Set();shown.forEach(x=>FILT[k].add(x));} else delete FILT[k]; }
+  else { if(popQ&&FILT[k]) shown.forEach(x=>FILT[k].delete(x)); else FILT[k]=new Set(); }
+  render(); popList();
+});
+addEventListener("pointerdown",e=>{if(popK&&!e.target.closest("#fpop")&&!e.target.closest(".fb"))closePop();});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&popK)closePop();});
+$("wrap").addEventListener("scroll",()=>{if(popK)closePop();});
+$("clearF").addEventListener("click",()=>{for(const k in FILT)delete FILT[k];closePop();render();});
+
 function totals(v){
   v=v||visible(); const seen=new Set(); let sum=0;
   v.forEach(r=>{if(!seen.has(r.acct)){seen.add(r.acct);sum+=est(r);}});
@@ -274,7 +341,8 @@ $("fStatus").addEventListener("change",render);
 $("fRc").addEventListener("change",render);
 document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{
   const t=b.dataset.t; tiers.has(t)?tiers.delete(t):tiers.add(t); b.setAttribute("aria-pressed",tiers.has(t)); render();}));
-$("head").addEventListener("click",e=>{const th=e.target.closest("th[data-s]"); if(!th||rzing||e.target.closest(".rz")) return;
+$("head").addEventListener("click",e=>{const fb=e.target.closest(".fb"); if(fb){popK===fb.dataset.f?closePop():openPop(fb.dataset.f,fb);return;}
+  const th=e.target.closest("th[data-s]"); if(!th||rzing||e.target.closest(".rz")) return;
   const k=th.dataset.s; if(sortK===k){ if(sortDir===-1){sortK=null;sortDir=1;} else sortDir=-1; } else {sortK=k;sortDir=(k==="score"||k==="est"||k==="n"||k==="kids"||k==="groups")?-1:1; if(sortDir===-1){/* numbers start high */}} render();});
 let dragK=null, rzing=false;
 $("head").addEventListener("dragstart",e=>{const th=e.target.closest("th[draggable]"); if(!th||rzing){e.preventDefault();return;} dragK=th.dataset.s; e.dataTransfer.effectAllowed="move"; try{e.dataTransfer.setData("text/plain",dragK);}catch(_){}});
