@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facilitator lead sheet</title>
+<meta name="claude:search" content="A spreadsheet-style list of California independent facilitators ranked as referral leads. Sort and filter the rows, change three revenue variables to recalculate each lead's estimated yearly revenue, and record a status, last-contact date and notes per lead. A dense grid with a toolbar, like a lead tracker or lightweight CRM.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: one-screen app. Header strip (title + 3 variables + totals), toolbar, then a dense grid that scrolls on its own. */
+:root{
+  --bg:#f4f6f5; --panel:#ffffff; --ink:#18211f; --muted:#62706c; --line:#dfe5e3; --head:#eaf0ee;
+  --accent:#0d7d6f; --accent-soft:#dff2ee; --edit:#fff8dc;
+  --hot:#c8382b; --warm:#c47a0a; --cold:#7b8794;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111615; --panel:#19201e; --ink:#e6ecea; --muted:#93a19d; --line:#2b3532; --head:#202927;
+    --accent:#3fbfae; --accent-soft:#173630; --edit:#33301c;
+    --hot:#ef6a5c; --warm:#e5a23a; --cold:#8793a0; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111615; --panel:#19201e; --ink:#e6ecea; --muted:#93a19d; --line:#2b3532; --head:#202927;
+  --accent:#3fbfae; --accent-soft:#173630; --edit:#33301c;
+  --hot:#ef6a5c; --warm:#e5a23a; --cold:#8793a0; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.4 var(--sans);display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+header{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;padding:14px 18px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:18px;font-weight:600;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.vars{display:flex;flex-wrap:wrap;gap:10px 14px}
+.var{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted)}
+.var input{width:118px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:var(--edit);font:500 14px var(--mono);color:var(--ink)}
+.totals{display:flex;gap:22px;margin-left:auto}
+.tot b{display:block;font:500 19px var(--mono);font-variant-numeric:tabular-nums}
+.tot span{font-size:11.5px;color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:9px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+.bar input[type=search],.bar select{padding:6px 9px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+.bar input[type=search]{width:240px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 11px;cursor:pointer;font-size:12.5px;display:inline-flex;gap:6px;align-items:center}
+.chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:5px;padding:6px 11px;cursor:pointer}
+.btn:hover,.chip:hover{border-color:var(--accent)}
+.grow{flex:1}
+.note{font-size:12px;color:var(--muted)}
+#wrap{flex:1;min-height:0;overflow:auto;background:var(--panel)}
+table{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 9px;white-space:nowrap;text-align:left;vertical-align:middle}
+thead th{position:sticky;top:0;z-index:3;background:var(--head);font-weight:600;font-size:12px;cursor:pointer;user-select:none}
+thead th.nosort{cursor:default}
+thead th .ar{color:var(--accent);margin-left:3px}
+td.rn,th.rn{position:sticky;left:0;z-index:2;background:var(--head);color:var(--muted);text-align:right;font:12px var(--mono);width:40px;min-width:40px}
+td.nm,th.nm{position:sticky;left:40px;z-index:2;background:var(--panel);min-width:190px;max-width:230px;overflow:hidden;text-overflow:ellipsis}
+thead th.rn,thead th.nm{z-index:4;background:var(--head)}
+td.nm button{all:unset;cursor:pointer;font-weight:500;color:var(--accent)}
+td.nm button:hover{text-decoration:underline}
+td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.clip{max-width:210px;overflow:hidden;text-overflow:ellipsis}
+td.ed{background:var(--edit);padding:0}
+td.ed input,td.ed select{width:100%;border:0;background:transparent;padding:6px 8px;min-width:120px}
+td.ed input.notes{min-width:240px}
+tbody tr:hover td:not(.rn):not(.ed){background:var(--accent-soft)}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;color:#fff}
+.pill.Hot{background:var(--hot)}.pill.Warm{background:var(--warm)}.pill.Cold{background:var(--cold)}
+tr.detail td{white-space:normal;background:var(--bg);padding:12px 18px 14px 58px}
+.detail ul{margin:0 0 8px;padding-left:18px;max-width:78ch}
+.detail li{margin-bottom:5px}
+.detail q{display:block;color:var(--muted);font-size:12.5px}
+.detail a{color:var(--accent)}
+.copyable{cursor:copy}
+@media (max-width:640px){.totals{margin-left:0}.bar input[type=search]{width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Facilitator lead sheet</h1>
+    <div class="sub">The Learnability · California SDP independent facilitators · <span id="built"></span></div>
+  </div>
+  <div class="vars" aria-label="Revenue variables">
+    <label class="var" for="vClients">Clients per facilitator<input id="vClients" type="number" min="0" step="1"></label>
+    <label class="var" for="vShare">% referred and signed up<input id="vShare" type="number" min="0" max="100" step="0.5"></label>
+    <label class="var" for="vRev">$ per family per year<input id="vRev" type="number" min="0" step="100"></label>
+  </div>
+  <div class="totals">
+    <div class="tot"><b id="tRows">0</b><span>leads shown</span></div>
+    <div class="tot"><b id="tRev">$0</b><span>est. revenue / yr, shown</span></div>
+  </div>
+</header>
+<div class="bar">
+  <input id="q" type="search" placeholder="Search name, organisation, city">
+  <button class="chip" id="cHot" data-t="Hot" aria-pressed="true"><i style="background:var(--hot)"></i>Hot <span></span></button>
+  <button class="chip" id="cWarm" data-t="Warm" aria-pressed="true"><i style="background:var(--warm)"></i>Warm <span></span></button>
+  <button class="chip" id="cCold" data-t="Cold" aria-pressed="false"><i style="background:var(--cold)"></i>Cold <span></span></button>
+  <select id="fStatus" aria-label="Filter by status"><option value="*">Any status</option><option value="">No status yet</option></select>
+  <span class="grow"></span>
+  <span class="note" id="saveNote">Notes are saved in this browser only.</span>
+  <button class="btn" id="copyCsv">Copy rows as CSV</button>
+</div>
+<div id="wrap"><table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
+
+<script>
+const EMBED=/*__DATA__*/null;
+const STATUSES=["","Emailed","Called","Replied","Meeting set","Referring","Not interested"];
+const LS_NOTES="ifsheet.notes.v1", LS_VARS="ifsheet.vars.v1";
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"$"+Math.round(n).toLocaleString("en-US");
+const $=id=>document.getElementById(id);
+function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+let ROWS=[], NOTES=lsGet(LS_NOTES,{}), VARS=Object.assign({clients:20,share:2,rev:3000},lsGet(LS_VARS,{}));
+let tiers=new Set(["Hot","Warm"]), sortK=null, sortDir=1, open=new Set(), db=null;
+
+const est=r=>r.kids*VARS.clients*(VARS.share/100)*VARS.rev;
+const COLS=[
+ ["tier","Tier",r=>r.tier,r=>`<span class="pill ${r.tier}">${r.tier}</span>`],
+ ["score","Score",r=>r.score,r=>r.score,"num"],
+ ["org","Organisation",r=>r.org.toLowerCase(),r=>esc(r.org),"clip"],
+ ["est","Est. revenue / yr",est,r=>money(est(r)),"num"],
+ ["status","Status",r=>(NOTES[r.id]||{}).status||"",null,"ed"],
+ ["last","Last contact",r=>(NOTES[r.id]||{}).last||"",null,"ed"],
+ ["notes","Notes",r=>(NOTES[r.id]||{}).notes||"",null,"ed"],
+ ["email","Email",r=>r.email,r=>`<span class="copyable" title="Click to copy">${esc(r.email)}</span>`,"clip"],
+ ["phone","Phone",r=>r.phone,r=>`<span class="copyable" title="Click to copy">${esc(r.phone)}</span>`],
+ ["city","City",r=>r.city,r=>esc(r.city)],
+ ["n","In org",r=>r.n,r=>r.n,"num"],
+ ["kids","Serve kids",r=>r.kids,r=>r.kids,"num"],
+ ["groups","Runs groups",r=>r.groups?1:0,r=>r.groups?"Yes":""],
+ ["langs","Languages",r=>r.langs,r=>esc(r.langs),"clip"],
+];
+
+function visible(){
+  const q=$("q").value.trim().toLowerCase(), fs=$("fStatus").value;
+  let v=ROWS.filter(r=>tiers.has(r.tier)
+    && (!q||(r.name+" "+r.org+" "+r.city).toLowerCase().includes(q))
+    && (fs==="*"||((NOTES[r.id]||{}).status||"")===fs));
+  if(sortK){const c=sortK==="name"?[0,0,r=>r.name.toLowerCase()]:COLS.find(c=>c[0]===sortK);
+    v=v.slice().sort((a,b)=>{const x=c[2](a),y=c[2](b);return (x<y?-1:x>y?1:a.i-b.i)*sortDir});}
+  return v;
+}
+function edCell(k,r){
+  const n=NOTES[r.id]||{};
+  if(k==="status") return `<select data-k="status" aria-label="Status">${STATUSES.map(s=>`<option ${s===(n.status||"")?"selected":""}>${s}</option>`).join("")}</select>`;
+  if(k==="last") return `<input data-k="last" type="date" aria-label="Last contact" value="${esc(n.last||"")}">`;
+  return `<input data-k="notes" class="notes" type="text" aria-label="Notes" value="${esc(n.notes||"")}">`;
+}
+function detail(r){
+  const link=(u,t)=>/^https:\/\//.test(u||"")?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:"";
+  const links=[link(r.web,"Website"),link(r.profile,"Directory profile")].filter(Boolean).join(" · ");
+  return `<tr class="detail" data-d="${r.id}"><td colspan="${COLS.length+2}">
+    <ul>${r.points.map(p=>`<li>${esc(p.t)}${p.q?`<q>${esc(p.q)}</q>`:""}</li>`).join("")||"<li>No talking points on this profile.</li>"}</ul>
+    <div class="note">Regional centers ticked: ${r.rc}${links?" · "+links:""}</div></td></tr>`;
+}
+function render(){
+  const v=visible();
+  $("head").innerHTML=`<th class="rn nosort"></th><th class="nm" data-s="name">Name${sortK==="name"?`<span class="ar">${sortDir>0?"▲":"▼"}</span>`:""}</th>`+
+    COLS.map(c=>`<th data-s="${c[0]}">${c[1]}${sortK===c[0]?`<span class="ar">${sortDir>0?"▲":"▼"}</span>`:""}</th>`).join("");
+  $("body").innerHTML=v.map((r,i)=>`<tr data-id="${r.id}"><td class="rn">${i+1}</td>
+    <td class="nm"><button aria-expanded="${open.has(r.id)}" title="Show talking points">${esc(r.name)}</button></td>`+
+    COLS.map(c=>`<td class="${c[4]||""}" data-c="${c[0]}">${c[3]?c[3](r):edCell(c[0],r)}</td>`).join("")+`</tr>`+(open.has(r.id)?detail(r):"")).join("");
+  totals(v);
+}
+function totals(v){
+  v=v||visible(); const seen=new Set(); let sum=0;
+  v.forEach(r=>{if(!seen.has(r.acct)){seen.add(r.acct);sum+=est(r);}});
+  $("tRows").textContent=v.length; $("tRev").textContent=money(sum);
+}
+function refreshEst(){
+  document.querySelectorAll('#body tr[data-id]').forEach(tr=>{const r=BY[tr.dataset.id];tr.querySelector('[data-c="est"]').textContent=money(est(r));});
+  totals();
+}
+
+/* ---- saving ---- */
+const pending={};
+function saveNote(id){
+  lsSet(LS_NOTES,NOTES);
+  if(!db) return;
+  const run=()=>db.doc("leads/"+id).set(Object.assign({id},NOTES[id])).catch(()=>{$("saveNote").textContent="Could not save to the page. Kept in this browser.";});
+  pending[id]=(pending[id]||Promise.resolve()).then(run);
+}
+function saveVars(){
+  lsSet(LS_VARS,VARS);
+  if(db) pending._v=(pending._v||Promise.resolve()).then(()=>db.doc("settings/vars").set(VARS).catch(()=>{}));
+}
+function applyRemote(id,d){
+  NOTES[id]={status:d.status||"",last:d.last||"",notes:d.notes||""};
+  const tr=document.querySelector(`#body tr[data-id="${CSS.escape(id)}"]`); if(!tr) return;
+  tr.querySelectorAll("[data-k]").forEach(el=>{if(el!==document.activeElement) el.value=NOTES[id][el.dataset.k];});
+}
+function connect(){
+  if(!(window.claude&&window.claude.use)) return;
+  window.claude.use("db").then(d=>{
+    if(!d) return; db=d;
+    $("saveNote").textContent="Notes are saved to this page.";
+    d.collection("leads").onSnapshot(s=>{s.docs.forEach(x=>{const v=x.data();if(v&&v.id&&BY[v.id])applyRemote(v.id,v);});lsSet(LS_NOTES,NOTES);},()=>{});
+    d.doc("settings/vars").onSnapshot(s=>{if(!s.exists)return;const v=s.data();
+      ["clients","share","rev"].forEach(k=>{if(typeof v[k]==="number")VARS[k]=v[k];});showVars();refreshEst();},()=>{});
+  }).catch(()=>{});
+}
+
+/* ---- events ---- */
+function showVars(){[["vClients","clients"],["vShare","share"],["vRev","rev"]].forEach(([i,k])=>{if($(i)!==document.activeElement)$(i).value=VARS[k];});}
+[["vClients","clients"],["vShare","share"],["vRev","rev"]].forEach(([i,k])=>{
+  $(i).addEventListener("input",e=>{const n=parseFloat(e.target.value);VARS[k]=isFinite(n)&&n>=0?n:0;refreshEst();});
+  $(i).addEventListener("change",saveVars);
+});
+$("q").addEventListener("input",render);
+$("fStatus").addEventListener("change",render);
+document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{
+  const t=b.dataset.t; tiers.has(t)?tiers.delete(t):tiers.add(t); b.setAttribute("aria-pressed",tiers.has(t)); render();}));
+$("head").addEventListener("click",e=>{const th=e.target.closest("th[data-s]"); if(!th) return;
+  const k=th.dataset.s; if(sortK===k){ if(sortDir===-1){sortK=null;sortDir=1;} else sortDir=-1; } else {sortK=k;sortDir=(k==="score"||k==="est"||k==="n"||k==="kids"||k==="groups")?-1:1; if(sortDir===-1){/* numbers start high */}} render();});
+$("body").addEventListener("click",e=>{
+  const b=e.target.closest("td.nm button");
+  if(b){const id=b.closest("tr").dataset.id; open.has(id)?open.delete(id):open.add(id); render(); return;}
+  const c=e.target.closest(".copyable");
+  if(c&&c.textContent){const t=c.textContent; navigator.clipboard.writeText(t).then(()=>{c.textContent="Copied";setTimeout(()=>{c.textContent=t;},900);}).catch(()=>{});}
+});
+$("body").addEventListener("change",e=>{
+  const el=e.target.closest("[data-k]"); if(!el) return;
+  const id=el.closest("tr").dataset.id; NOTES[id]=Object.assign({status:"",last:"",notes:""},NOTES[id]); NOTES[id][el.dataset.k]=el.value; saveNote(id);
+});
+$("copyCsv").addEventListener("click",()=>{
+  const q=s=>'"'+String(s==null?"":s).replace(/"/g,'""')+'"';
+  const head=["Tier","Score","Name","Organisation","Est revenue / yr","Status","Last contact","Notes","Email","Phone","City","In org","Serve kids","Runs groups","Languages","Talking points","Profile","ID"];
+  const lines=[head.join(",")].concat(visible().map(r=>{const n=NOTES[r.id]||{};
+    return [r.tier,r.score,r.name,r.org,Math.round(est(r)),n.status,n.last,n.notes,r.email,r.phone,r.city,r.n,r.kids,r.groups?"Yes":"",r.langs,
+      r.points.map(p=>p.t+(p.q?' - "'+p.q+'"':"")).join(" | "),r.profile,r.id].map(q).join(",");}));
+  const b=$("copyCsv");
+  navigator.clipboard.writeText(lines.join("\n")).then(()=>{b.textContent="Copied "+(lines.length-1)+" rows";},()=>{b.textContent="Copy was blocked";}).finally(()=>setTimeout(()=>{b.textContent="Copy rows as CSV";},1600));
+});
+
+/* ---- start ---- */
+let BY={};
+function start(data){
+  ROWS=data.rows; ROWS.forEach((r,i)=>{r.i=i;BY[r.id]=r;});
+  $("built").textContent="directory read "+data.fetched;
+  ["Hot","Warm","Cold"].forEach(t=>{$("c"+t).querySelector("span").textContent=ROWS.filter(r=>r.tier===t).length;});
+  $("fStatus").insertAdjacentHTML("beforeend",STATUSES.filter(Boolean).map(s=>`<option>${s}</option>`).join(""));
+  showVars(); render(); connect();
+}
+if(EMBED) start(EMBED);
+else fetch("leads.json").then(r=>r.json()).then(rows=>start({rows:rows.slice(1),fetched:rows[0].fetched}))
+  .catch(()=>{$("body").innerHTML='<tr><td colspan="16">The lead data did not load. Reload the page.</td></tr>';});
+</script>
+</body>
+</html>

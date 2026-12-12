@@ -16,6 +16,27 @@ FILES = ["summary.json", "facilitators.json"]
 MARKER = '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>'
 
 
+def sheet(embedded):
+    """Spreadsheet-style lead sheet: web/sheet.html (self-contained) and
+    web/sheet/ (index.html + leads.json, for hosting)."""
+    rows = [{"id": x["id"], "tier": x["tier"], "score": x["score"], "name": x["name"], "org": x["org"],
+             "email": x["email"], "phone": x["phone"], "city": x["city"], "n": x["org_size"],
+             "kids": x["org_kids"], "groups": x["flags"]["groups"], "langs": ", ".join(x["langs"]),
+             "rc": x["rc_count"], "web": x["web"], "profile": x["profile"],
+             "acct": x["org_key"] or x["id"], "points": x["points"]}
+            for x in embedded["facilitators.json"]]
+    fetched = embedded["summary.json"].get("fetched") or ""
+    tpl = open(os.path.join(WEB, "sheet_app.html"), encoding="utf-8").read()
+    assert "/*__DATA__*/null" in tpl
+    js = json.dumps({"rows": rows, "fetched": fetched}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    open(os.path.join(WEB, "sheet.html"), "w", encoding="utf-8").write(tpl.replace("/*__DATA__*/null", js, 1))
+    os.makedirs(os.path.join(WEB, "sheet"), exist_ok=True)
+    open(os.path.join(WEB, "sheet", "index.html"), "w", encoding="utf-8").write(tpl)
+    with open(os.path.join(WEB, "sheet", "leads.json"), "w", encoding="utf-8") as fh:   # one record per line
+        fh.write("[\n" + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":"))
+                                      for r in [{"fetched": fetched}] + rows) + "\n]\n")
+
+
 def main():
     app = open(os.path.join(WEB, "app.html"), encoding="utf-8").read()
     open(os.path.join(WEB, "index.html"), "w", encoding="utf-8").write(app)
@@ -24,6 +45,7 @@ def main():
     assert MARKER in app
     out = os.path.join(WEB, "standalone.html")
     open(out, "w", encoding="utf-8").write(app.replace(MARKER, blob + MARKER, 1))
+    sheet(embedded)
     print(f"Wrote index.html and standalone.html ({os.path.getsize(out)//1024} KB).")
 
 

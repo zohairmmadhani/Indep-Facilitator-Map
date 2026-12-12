@@ -75,6 +75,13 @@ top (clients per facilitator, share referred and signed up, revenue per family) 
 an **Est. revenue / yr** column: facilitators in the organisation who serve kids ×
 those three variables. The default variables are placeholders, not measured.
 
+### Lead sheet (spreadsheet-style page)
+
+`web/sheet.html` is a self-contained grid of every lead: sort, filter by tier or
+status, edit the three revenue variables at the top, and type a status, date and
+notes per lead. Click a name for the talking points. `web/sheet/` holds the same
+page plus `leads.json` for hosting. Source: `web/sheet_app.html`.
+
 ### Outreach tracking (the "engagement" half of the tiers)
 
 In each facilitator's panel you can mark what happened after you reached out
