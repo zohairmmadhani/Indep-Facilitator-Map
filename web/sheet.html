@@ -107,28 +107,20 @@ tr.detail td{white-space:normal;overflow:visible;background:var(--bg);padding:12
 <details id="guide" open>
   <summary>How to read this sheet</summary>
   <div class="cols">
-    <div><h2>Hot, Warm, Cold</h2><ul>
-      <li><span class="pill Hot">Hot</span> score <span id="gHot"></span> or more. Contact these first.</li>
+    <div><h2>Tiers</h2><ul>
+      <li><span class="pill Hot">Hot</span> score <span id="gHot"></span>+. Contact first.</li>
       <li><span class="pill Warm">Warm</span> score <span id="gWarm"></span>. Second wave.</li>
-      <li><span class="pill Cold">Cold</span> anything lower. Hidden until you switch it on.</li>
-      <li>The score adds points for <b>network</b> (several facilitators in one organisation, runs workshops or support groups, many regional centers, own website or social accounts) and <b>relevance</b> (works with kids, academics, special education, behavior, nonverbal clients).</li>
-      <li>It takes points away for a near-empty profile or one that only mentions adults.</li>
+      <li><span class="pill Cold">Cold</span> the rest. Hidden by default.</li>
+      <li>Score = size of their network + how closely they match what we do.</li>
     </ul></div>
-    <div><h2>Where the data came from</h2><ul>
-      <li>The public SDP Network directory of independent facilitators, read on <span id="gDate"></span>.</li>
-      <li><span id="gListings"></span> listings, merged into <span id="gTotal"></span> people, because many list themselves more than once.</li>
-      <li>Everything here is what each facilitator wrote on their own profile. Click a name to see the exact sentence behind each point.</li>
-      <li>Other email and phone come from the facilitator's own website, where they linked one.</li>
-      <li>People who share an email domain or business name are counted as one organisation.</li>
+    <div><h2>Data</h2><ul>
+      <li>Public SDP Network directory, read <span id="gDate"></span>. <span id="gListings"></span> listings, <span id="gTotal"></span> people.</li>
+      <li>Every point is something they wrote. Click a name for the quote.</li>
     </ul></div>
-    <div><h2>Important to know</h2><ul>
-      <li>A blank means they did not say it. It does not mean they do not do it.</li>
-      <li>Needs mentioned lists conditions named on the profile. Some describe the facilitator's own child, so read the quote.</li>
-      <li>Drag a column heading to move it. Drag its right edge to resize it.</li>
-      <li>Points are matched by keyword and some are wrong. Read the quote before you rely on one.</li>
-      <li>Revenue is a rough estimate. The three yellow numbers at the top are placeholders until you enter your own.</li>
-      <li>People in the same organisation show the same revenue figure. It is the total for that organisation.</li>
-      <li>Nobody publishes how many clients a facilitator has, and the scoring has not been checked against who has referred families to you.</li>
+    <div><h2>Caveats</h2><ul>
+      <li>Blank means they did not say it.</li>
+      <li>Keyword matches are sometimes wrong. Check the quote.</li>
+      <li>Revenue is a rough estimate from the three yellow numbers. One organisation shows one shared total.</li>
     </ul></div>
   </div>
 </details>
