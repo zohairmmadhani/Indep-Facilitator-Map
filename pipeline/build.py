@@ -291,6 +291,35 @@ def dedupe(recs):
     return merged
 
 
+SHEET_NOTES = os.path.join(ROOT, "pipeline", "data", "sheet_notes.csv")
+SHEET_MINE = ["Status", "Last contact", "Notes"]     # columns you fill in; kept across rebuilds
+
+
+def export_sheet(out):
+    """Lean CSV for Google Sheets: Hot + Warm only, one row per lead.
+    To keep your notes after a rebuild: download the sheet as CSV, save it as
+    pipeline/data/sheet_notes.csv, rebuild — Status / Last contact / Notes are
+    carried over by the ID column."""
+    mine = {}
+    if os.path.exists(SHEET_NOTES):
+        for row in csv.DictReader(open(SHEET_NOTES, encoding="utf-8-sig")):
+            if row.get("ID"):
+                mine[row["ID"]] = [row.get(c, "") for c in SHEET_MINE]
+    cols = (["Tier", "Score", "Name", "Organisation", "Email", "Phone"] + SHEET_MINE +
+            ["Talking points", "City", "Languages", "Org size", "Regional centers", "Website", "Profile", "ID"])
+    rows = [x for x in out if x["tier"] in C.SHEET_TIERS]
+    with open(os.path.join(OUT, "leads_sheet.csv"), "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh); w.writerow(cols)
+        for x in rows:
+            pts = "\n".join("• " + p["t"] + (f' — "{p["q"]}"' if p["q"] else "")
+                            for p in x["points"] if not p["t"].startswith("Ticked"))
+            w.writerow([x["tier"], x["score"], x["name"], x["org"], x["email"], x["phone"]]
+                       + mine.get(x["id"], ["", "", ""])
+                       + [pts, x["city"], ", ".join(x["langs"]), x["org_size"] if x["org_size"] > 1 else "",
+                          x["rc_count"], x["web"], x["profile"], x["id"]])
+    return len(rows)
+
+
 def main():
     raw = json.load(open(SRC, encoding="utf-8"))
     recs, meta = dedupe(raw["records"]), raw["meta"]
@@ -375,7 +404,8 @@ def main():
                           x["cost"], x["phone"], x["email"], x["web"],
                           "; ".join(l["url"] for l in x["social"]), x["profile"], " ".join(x["why"]),
                           " | ".join(p["t"] + (f' — "{p["q"]}"' if p["q"] else "") for p in x["points"])])
-    print(f"{len(out)} facilitators · tiers {tiers}")
+    n_sheet = export_sheet(out)
+    print(f"{len(out)} facilitators · tiers {tiers} · {n_sheet} rows in leads_sheet.csv")
     print("factor hit counts:", factor_counts)
     print("score range:", summary["min_score"], "..", summary["max_score"])
     print("located:", summary["located"])

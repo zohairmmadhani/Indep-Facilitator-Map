@@ -188,6 +188,8 @@ GROUP_LABEL = {"network": "Network (how many families one relationship reaches)"
 
 TIER_CUTOFFS = {"Hot": 8, "Warm": 5}   # Hot >= 8 (top ~8%), Warm 5-7, Cold < 5
 
+SHEET_TIERS = ("Hot", "Warm")   # which tiers go into the Google Sheets export
+
 NEXT_ACTION = {
     "Hot": "Reach out first. Use the talking points on this page; lead with the network fact.",
     "Warm": "Second wave, once the Hot list has been worked.",

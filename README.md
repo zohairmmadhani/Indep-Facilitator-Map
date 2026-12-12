@@ -62,6 +62,14 @@ inferred and no claims are made on The Learnability's behalf. The earlier drafte
 email and "why now" hooks were removed: three of the four cited claims could not
 be confirmed from their sources.
 
+### Google Sheets export
+
+`web/data/leads_sheet.csv` is a lean list for Google Sheets: Hot and Warm leads only,
+with contact details, talking points, and empty **Status / Last contact / Notes**
+columns for you. To refresh without losing your notes: download the sheet as CSV,
+save it as `pipeline/data/sheet_notes.csv`, and re-run `pipeline/build.py` — your
+three columns are carried over by the **ID** column.
+
 ### Outreach tracking (the "engagement" half of the tiers)
 
 In each facilitator's panel you can mark what happened after you reached out
