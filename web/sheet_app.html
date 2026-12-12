@@ -137,6 +137,7 @@ tr.detail td{white-space:normal;overflow:visible;background:var(--bg);padding:12
   <button class="chip" id="cHot" data-t="Hot" aria-pressed="true"><i style="background:var(--hot)"></i>Hot <span></span></button>
   <button class="chip" id="cWarm" data-t="Warm" aria-pressed="true"><i style="background:var(--warm)"></i>Warm <span></span></button>
   <button class="chip" id="cCold" data-t="Cold" aria-pressed="false"><i style="background:var(--cold)"></i>Cold <span></span></button>
+  <select id="fRc" aria-label="Filter by regional center"><option value="">Any regional center</option></select>
   <select id="fStatus" aria-label="Filter by status"><option value="*">Any status</option><option value="">No status yet</option></select>
   <span class="grow"></span>
   <button class="btn" id="resetCols">Reset columns</button>
@@ -176,6 +177,11 @@ const COLS=[
  ["web","Website",r=>host(r.web),r=>link(r.web,host(r.web)),"",170],
  ["social","Social",r=>r.social.length,r=>r.social.map(u=>link(u,host(u).split(".")[0])).join(" "),"",150],
  ["city","City",r=>r.city,r=>esc(r.city),"",120],
+ ["county","County",r=>r.county,r=>esc(r.county),"",120],
+ ["zip","ZIP",r=>r.zip,r=>esc(r.zip),"num",70],
+ ["rcs","Regional centers",r=>r.rcs.length,r=>esc(r.rcs.length>=15?"All or most ("+r.rcs.length+")":r.rcs.join(", ")),"",230],
+ ["rate","Rate",r=>r.rate.toLowerCase(),r=>esc(r.rate),"",140],
+ ["trained","Trained",r=>r.trained||0,r=>r.trained,"num",76],
  ["n","In org",r=>r.n,r=>r.n,"num",64],
  ["kids","Serve kids",r=>r.kids,r=>r.kids,"num",84],
  ["groups","Runs groups",r=>r.groups?1:0,r=>r.groups?"Yes":"","",96],
@@ -194,9 +200,10 @@ function layout(){
   $("tbl").style.width=tot+"px";
 }
 function visible(){
-  const q=$("q").value.trim().toLowerCase(), fs=$("fStatus").value;
+  const q=$("q").value.trim().toLowerCase(), fs=$("fStatus").value, rc=$("fRc").value;
   let v=ROWS.filter(r=>tiers.has(r.tier)
     && (!q||(r.name+" "+r.org+" "+r.city).toLowerCase().includes(q))
+    && (!rc||r.rcs.includes(rc))
     && (fs==="*"||((NOTES[r.id]||{}).status||"")===fs));
   if(sortK){const c=sortK==="name"?[0,0,r=>r.name.toLowerCase()]:CK[sortK];
     v=v.slice().sort((a,b)=>{const x=c[2](a),y=c[2](b);return (x<y?-1:x>y?1:a.i-b.i)*sortDir});}
@@ -214,7 +221,7 @@ function detail(r){
   return `<tr class="detail" data-d="${r.id}"><td colspan="${COLS.length+2}">
     <ul>${li(r.points)||"<li>No talking points on this profile.</li>"}</ul>
     ${r.needs.length?`<div class="note" style="margin-bottom:4px">Needs mentioned on their profile (may refer to their own family):</div><ul>${li(r.needs)}</ul>`:""}
-    <div class="note">Regional centers ticked: ${r.rc}${links?" · "+links:""}</div></td></tr>`;
+    <div class="note">Regional centers ticked (${r.rc}): ${esc(r.rcs.join(", ")||"none")}${links?" · "+links:""}</div></td></tr>`;
 }
 function render(){
   const v=visible(), cs=order(), ar=k=>sortK===k?`<span class="ar">${sortDir>0?"▲":"▼"}</span>`:"";
@@ -272,6 +279,7 @@ function showVars(){[["vClients","clients"],["vShare","share"],["vRev","rev"]].f
 });
 $("q").addEventListener("input",render);
 $("fStatus").addEventListener("change",render);
+$("fRc").addEventListener("change",render);
 document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{
   const t=b.dataset.t; tiers.has(t)?tiers.delete(t):tiers.add(t); b.setAttribute("aria-pressed",tiers.has(t)); render();}));
 $("head").addEventListener("click",e=>{const th=e.target.closest("th[data-s]"); if(!th||rzing||e.target.closest(".rz")) return;
@@ -301,9 +309,9 @@ $("body").addEventListener("change",e=>{
 });
 $("copyCsv").addEventListener("click",()=>{
   const q=s=>'"'+String(s==null?"":s).replace(/"/g,'""')+'"';
-  const head=["Tier","Score","Name","Organisation","Est revenue / yr","Needs mentioned","Email","Phone","Other email","Other phone","Website","City","In org","Serve kids","Runs groups","Languages","Talking points","Profile","Status","Last contact","Notes","ID"];
+  const head=["Tier","Score","Name","Organisation","Est revenue / yr","Needs mentioned","Email","Phone","Other email","Other phone","Website","City","County","ZIP","Regional centers","Rate","Trained","In org","Serve kids","Runs groups","Languages","Talking points","Profile","Status","Last contact","Notes","ID"];
   const lines=[head.join(",")].concat(visible().map(r=>{const n=NOTES[r.id]||{};
-    return [r.tier,r.score,r.name,r.org,Math.round(est(r)),r.needs.map(x=>x.t).join("; "),r.email,r.phone,r.email2,r.phone2,r.web,r.city,r.n,r.kids,r.groups?"Yes":"",r.langs,
+    return [r.tier,r.score,r.name,r.org,Math.round(est(r)),r.needs.map(x=>x.t).join("; "),r.email,r.phone,r.email2,r.phone2,r.web,r.city,r.county,r.zip,r.rcs.join("; "),r.rate,r.trained,r.n,r.kids,r.groups?"Yes":"",r.langs,
       r.points.map(p=>p.t+(p.q?' - "'+p.q+'"':"")).join(" | "),r.profile,n.status,n.last,n.notes,r.id].map(q).join(",");}));
   const b=$("copyCsv");
   navigator.clipboard.writeText(lines.join("\n")).then(()=>{b.textContent="Copied "+(lines.length-1)+" rows";},()=>{b.textContent="Copy was blocked";}).finally(()=>setTimeout(()=>{b.textContent="Copy rows as CSV";},1600));
@@ -320,6 +328,7 @@ function start(data){
   g.addEventListener("toggle",()=>lsSet("ifsheet.guide.v1",{closed:!g.open}));
   ["Hot","Warm","Cold"].forEach(t=>{$("c"+t).querySelector("span").textContent=ROWS.filter(r=>r.tier===t).length;});
   $("fStatus").insertAdjacentHTML("beforeend",STATUSES.filter(Boolean).map(s=>`<option>${s}</option>`).join(""));
+  $("fRc").insertAdjacentHTML("beforeend",[...new Set(ROWS.flatMap(r=>r.rcs))].sort().map(n=>`<option>${esc(n)}</option>`).join(""));
   showVars(); render(); connect();
 }
 if(EMBED) start(EMBED);

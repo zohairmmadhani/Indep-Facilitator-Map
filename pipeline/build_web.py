@@ -30,7 +30,9 @@ def sheet(embedded):
              "rc": x["rc_count"], "web": x["web"], "profile": x["profile"],
              "acct": x["org_key"] or x["id"], "points": x["points"], "needs": x["needs"],
              "email2": ", ".join(x["more_emails"]), "phone2": ", ".join(x["more_phones"]),
-             "social": [l["url"] for l in x["social"]]}
+             "social": [l["url"] for l in x["social"]],
+             "rate": x["cost"], "rcs": x["rcs"], "trained": x["trained_year"] or "",
+             "county": x["county"], "zip": x["zip"]}
             for x in embedded["facilitators.json"]]
     tpl = open(os.path.join(WEB, "sheet_app.html"), encoding="utf-8").read()
     assert "/*__DATA__*/null" in tpl
