@@ -5,6 +5,11 @@ Every rule the scorer uses lives here, in the open, so anyone can read or edit i
 (a) a field they filled in on their public directory profile, or
 (b) a phrase in their own public bio that matches one of the patterns below.
 The matching phrase is saved as evidence and shown in the app.
+
+Dec 2026 rebuild: patterns now run over the FULL profile text (not a 120-char
+snippet), the fit score measures overlap with The Learnability's services, and
+separate signals (target community, how recently the IF was trained, profile
+effort, own website / social presence) feed the Hot/Warm/Cold tiering.
 """
 
 # ---------------------------------------------------------------------------
@@ -27,61 +32,190 @@ SOURCES = {
         "note": "Pin = approximate head-office city. Used only for the map overlay and for IFs with no ZIP.",
     },
     "rubric": {
-        "label": "The Learnability IF fit rubric + Hot/Warm/Cold tiers (supplied by the user, Dec 2026)",
+        "label": "The Learnability fit model — service overlap + target communities (supplied by the user, Dec 2026)",
         "url": "https://thelearnability.com/our-services/",
-        "note": "Five traits, one point each.",
+        "note": "Lead score: network + relevance to our services + readiness − penalties. Only hand-checked signals are scored.",
     },
 }
 
 # ---------------------------------------------------------------------------
-# The five fit traits (one point each).  Patterns are case-insensitive regexes
-# run over: bio + "Qualifications, training and certificates" + pricing notes.
-# The SAME patterns are used in the browser extractor (see fetch_sdp_network.py).
+# PATTERNS — case-insensitive regexes run over the full profile text
+# (bio + "Qualifications, training and certificates" + notes + rate).
 # ---------------------------------------------------------------------------
 PATTERNS = {
-    "school": r"\b((?<!adult )child(ren)?|(?<!adult )kids?|youth|teen(ager)?s?|adolescen\w*|students?|school[- ]age\w*|pediatric\w*|minors?|transition[- ]age|TAY|K-12|elementary|middle school|high school|early start|young (children|people))\b",
+    # --- what they work on (each one is shown with the quote that matched) ---
+    # "school" hits written about the facilitator's OWN child ("mom of a teen")
+    # are skipped in build.py — see PERSONAL_CONTEXT.
+    "school": r"\b((?<!adult )child(ren)?(?!'s services|’s services| development| care)|(?<!adult )kids?|youth|teen(ager)?s?|adolescen\w*|(?<!university )(?<!college )students?|school[- ]age\w*|pediatric\w*|minors?|transition[- ]age|K-12|elementary|middle school|high school|early start|young (children|people))\b",
+    # SAT / ACT must be upper-case, so "Lanterman Act" and "sat" no longer count.
+    "academics": r"\b(tutor\w*|academic (support|skills?|goals?|success|needs?|progress|coach\w*|instruction)|homework|maths?|mathematics|algebra|geometry|calculus|arithmetic|numeracy|dyscalculia|(?<!financial )literacy|phonics|study skills|grade[- ]level|test[- ]?prep\w*|(?-i:SAT|ACT) prep\w*|college prep\w*|learning (loss|support|coach\w*))\b",
+    "nonverbal": r"\b(non[- ]?verbal|non[- ]?speaking|minimally verbal|pre[- ]?verbal|AAC|augmentative( and alternative)? communication|PECS|speech[- ]?generating|communication device|picture exchange|apraxia|selective\s+mut\w*)\b",
+    "behavioral": r"\b(behavior\w*|behaviour\w*|(?-i:ABA)\b|applied behavior\w*|BCBA|(?-i:RBT)\b|social skills?|self[- ]?regulation|emotional regulation|co[- ]?regulation|de[- ]?escalat\w*|coping skills?|social[- ]emotional)\b",
+    # Professional special-ed experience only (no longer "autism" or "parent of").
+    "edu": r"\b(IEPs?|individuali[sz]ed education\w*|special(ized)? ed(ucation)?|SPED|\b504 plans?|educators?|teach(er|ers|ing)|school psycholog\w*|learning (disabilit\w*|differences?)|dyslexi\w*|ADHD|paraeducator|paraprofessional)\b",
+
+    # --- status ---
+    "virtual": r"\b(virtual(ly)?|zoom|telehealth|video (calls?|conferenc\w*|meetings?)|google meet|(meetings?|sessions?|services?|consultations?) (are |is )?(held |available )?(online|remote(ly)?)|online (meetings?|sessions?|consult\w*))\b",
+    "accepting": r"\b(accepting (new )?(clients|families|participants|consumers)|taking (on )?new|now (accepting|enrolling)|currently accepting|openings? (for|available)|available to take (on )?)\b",
+    # First-person only: "waitlists for other IFs" no longer counts.
+    "full": r"\b(not (currently )?(accepting|taking)|(currently )?not (accepting|taking)|(has|have) a wait(ing)? ?list|join (the|our) wait(ing)? ?list|full caseload|at capacity|no (new )?openings)\b",
     "adult": r"\b(adults?|seniors?|older adults|aging|elderly)\b",
     "codes": r"\b(099|340|ongoing (independent )?facilitation|spending plans?|pre-?enrollment|transition (into|to|support)\w*)\b",
-    "edu": r"\b(IEPs?|individuali[sz]ed education\w*|special(ized)? ed(ucation)?|SPED|autis\w*|ASD|504|IDEA|educators?|teach(er|ers|ing)|school psycholog\w*|learning (disabilit\w*|differences?)|dyslexi\w*|ADHD|BCBA|RBT|paraeducator|paraprofessional|(my|our) (son|daughter|child|children|kids?|grandson|granddaughter)|parent of|mother of|father of|mom of|dad of)\b",
-    "virtual": r"\b(virtual(ly)?|zoom|remote(ly)?|online|telehealth|video (calls?|conferenc\w*|meetings?)|hybrid|google meet)\b",
-    "capacity": r"\b(accepting (new )?(clients|families|participants|consumers)|taking (on )?new|now (accepting|enrolling)|currently accepting|openings? (for|available)|(host|hold|lead|run|offer|present)\w* (free |monthly |regular )?(orientations?|trainings?|info(rmation(al)?)? sessions?)|workshops?|webinars?|support groups?|grupos? de apoyo)\b",
-    "full": r"\b(wait ?list\w*|waiting list|not (currently )?(accepting|taking)|full caseload|at capacity|no (new )?openings)\b",
+
+    # --- network ---
+    # Programs they RUN: a hosting verb must sit right before the programme word.
+    "groups": r"\b((host|hold|lead|led|run|offer|present|co-?lead|provid|conduct|deliver)(s|ed|ing|es)?\s+(\S+\s+){0,3}?(workshops?|webinars?|support groups?|grupos? de apoyo|trainings? (to|for)|seminars?|parent (groups?|classes))|presented at (\S+\s+){0,2}support groups?|support group facilitat\w*|workshop facilitator|available for (presentations?|workshops?|trainings?))",
 }
 
+# Needs / diagnoses named on the profile (shown as tags with the quote; not scored).
+# A mention can be about the facilitator's own family member — read the quote.
+NEEDS = [
+    ("Autism", r"\b(autis\w*|(?-i:ASD)\b|asperger\w*)"),
+    ("Down syndrome", r"\bdown'?s? syndrome\b"),
+    ("ADHD", r"\b(ADHD|attention deficit)\b"),
+    ("Intellectual disability", r"\bintellectual(ly)? (disab\w*|delay\w*)"),
+    ("Cerebral palsy", r"\bcerebral palsy\b"),
+    ("Epilepsy / seizures", r"\b(epilep\w*|seizures?)\b"),
+    ("Learning disability / dyslexia", r"\b(learning (disabilit\w*|differences?)|dyslexi\w*|dyscalculia|dysgraphia)\b"),
+    ("Nonverbal / AAC", PATTERNS["nonverbal"]),
+    ("Behavior support", r"\b(behavior\w* (support|challeng|intervention|plan|issue|need)\w*|challenging behavior\w*|(?-i:ABA)\b|applied behavior\w*|BCBA|(?-i:RBT)\b)"),
+    ("Social skills", r"\b(social skills?|social[- ]emotional|self[- ]?regulation|emotional regulation)\b"),
+    ("Deaf / hard of hearing", r"\b(deaf|hard of hearing|(?-i:ASL)\b|sign language)\b"),
+    ("Blind / low vision", r"\b(blind|low vision|visual(ly)? impair\w*)\b"),
+    ("Mental health", r"\b(mental health|anxiety|depression|trauma[- ]informed)\b"),
+    ("Medically complex", r"\b(medically (fragile|complex)|complex medical|rare (disease|genetic)\w*|rett syndrome|pitt hopkins)\b"),
+    ("Early childhood", r"\b(early (start|intervention|childhood)|toddlers?|infants?|preschool\w*)\b"),
+    ("Teens / transition age", r"\b(transition[- ]age|teen(ager)?s?|adolescen\w*|high school|young adults?)\b"),
+    ("IEP / school support", r"\b(IEPs?|individuali[sz]ed education\w*|504 plans?|special education)\b"),
+]
+
+# A "school" match is ignored when these words come just before it in the same
+# sentence — it is about the facilitator's own family, not who they serve.
+PERSONAL_CONTEXT = r"\b(my|our|her|his|own|mi|mis|mother|mom|father|dad|madre|padre|parents?|grandparent|grandmother|raising|sibling|sister|brother)\b[^.!?]{0,60}$"
+
 # Directory "Services Provided" ticks that count as actively building/updating
-# spending plans (the closest public proxy for Service Codes 099 / 340 — the
-# directory does not publish DDS service codes).
+# spending plans (the closest public proxy for Service Codes 099 / 340).
 ACTIVE_SERVICE_TICKS = {"Ongoing Independent Facilitation", "Spending Plan Development"}
 PCP_TICK = "Person Centered Plan (PCP) Development"
 
+# The five service-fit traits, one point each (max fit score = 5).
 TRAITS = [
-    ("school", "School-age client focus",
-     "Bio mentions children, youth, teens, students or school age."),
-    ("codes", "Active service codes (099 / 340 proxy)",
-     "Ticks 'Ongoing Independent Facilitation' or 'Spending Plan Development' on the directory, "
-     "or the bio mentions 099/340, spending plans or SDP transition. The directory has no service-code field, so this is a proxy."),
-    ("edu", "Education / IEP background",
-     "Bio mentions IEPs, special education, autism, teaching/education work, ADHD/dyslexia, "
-     "or being the parent of a child with a disability."),
-    ("virtual", "Virtual-service comfort",
-     "Bio mentions virtual, Zoom, remote, online, hybrid or video meetings."),
-    ("capacity", "Open client capacity",
-     "Bio says accepting/taking new clients, or runs workshops, webinars, orientations or support groups. "
-     "Cancelled if the bio mentions a waitlist or 'not accepting'."),
+    ("school", "Serves school-age kids",
+     "Bio says they work with children, youth, teens or students (their own child doesn't count)."),
+    ("academics", "Academic / subject tutoring",
+     "Bio mentions tutoring, academics, homework, math, STEM, literacy, study skills or test prep — "
+     "the subjects The Learnability teaches (not just English)."),
+    ("nonverbal", "Nonverbal / AAC communication",
+     "Bio mentions nonverbal or nonspeaking clients, AAC, communication devices, PECS or apraxia."),
+    ("behavioral", "Behavioral & social-skills support",
+     "Bio mentions behavior support, ABA, BCBA/RBT, social skills, self-regulation or social-emotional work."),
+    ("edu", "Special-ed / IEP background",
+     "Bio mentions IEPs, special education, teaching, ADHD or dyslexia (professional experience, not being a parent)."),
 ]
 
 # ---------------------------------------------------------------------------
-# Tier rules (profile-only — the engagement half is tracked in the app)
+# Target communities — The Learnability has historically won referrals here, so
+# a match is a strong prioritisation signal.  Detected from the directory's
+# "Languages Supported" field first, then from phrases in the bio.
+# South Asian has NO directory language field, so it is bio-only and weaker.
 # ---------------------------------------------------------------------------
-# Hot  : score 4-5 AND school-age AND open capacity AND active (ongoing/spending-plan) services.
-# Cold : score 0-2, OR adults/seniors only, OR waitlist/full, OR a thin profile.
-# Warm : everything else (score 3-4, or PCP-planning-focused = "Code 024"-style).
-THIN_PROFILE_CHARS = 60   # bio + qualifications shorter than this = "outdated / thin profile"
+TARGET_COMMUNITIES = {"hispanic", "korean", "vietnamese", "south_asian"}
+
+COMMUNITY_LANGS = {
+    "hispanic":   {"Spanish", "Spanish Creole"},
+    "korean":     {"Korean"},
+    "vietnamese": {"Vietnamese"},
+    "south_asian": set(),  # the directory lists no South Asian language
+}
+
+COMMUNITY_BIO = {
+    "hispanic":   r"\b(latin[ao@x]?\w*|hispanic|spanish[- ]speaking|español|espanol|habla español|bilingual (english[ /]+)?spanish)\b",
+    "korean":     r"\b(korean|한국|한인)\b",
+    "vietnamese": r"\b(vietnam\w*|tiếng việt|nguoi viet)\b",
+    "south_asian": r"\b(south asian|desi|hindi|punjabi|urdu|gujarati|gujrati|tamil|telugu|bengali|marathi|malayalam|kannada|pakistani|bangladeshi|sri lankan|nepali)\b",
+}
+
+COMMUNITY_LABEL = {
+    "hispanic": "Hispanic / Spanish-speaking",
+    "korean": "Korean",
+    "vietnamese": "Vietnamese",
+    "south_asian": "South Asian",
+}
+
+# ---------------------------------------------------------------------------
+# LEAD SCORE — one editable weight per factor.
+# Dec 2026 thinning: only signals that are either a directory FIELD or a
+# phrase that held up when sampled by hand are scored.  Removed as unreliable:
+# "organisation/team" guessed from LLC/Inc, "solo operator", "overwhelmed
+# families" (the word "navigate"), "names academic struggle", "statewide
+# claim", "detailed profile", "multilingual", "behavioral/special-ed needs"
+# catch-all, and "needs an academic partner" (an inference from silence).
+# ---------------------------------------------------------------------------
+THIN_PROFILE_CHARS = 60       # bio + qualifications shorter than this = thin / outdated
+RECENT_TRAINED_YEAR = 2024    # trained/registered this year or later = freshly active
+RC_STATEWIDE = 9              # ticked this many of the 21 regional centers
+RC_REGIONAL = 3
+ORG_LARGE = 5                 # this many facilitators listed under one organisation
+
+WEIGHTS = {
+    # --- Network: how many families one relationship can reach ---
+    "org_large":      3,   # 5+ facilitators listed under the same organisation
+    "org_small":      2,   # 2-4
+    "groups":         3,   # runs workshops / support groups (quote shown)
+    "rc_statewide":   2,   # ticked 9+ regional centers (self-declared)
+    "rc_regional":    1,   # ticked 3-8
+    "website":        1,
+    "social":         1,
+    "multi_listing":  1,   # listed 2+ times in the directory
+    # --- Relevance: overlap with what The Learnability does ---
+    "school":         3,   # says they serve children / teens / students
+    "academics":      2,   # mentions tutoring, math, literacy, academics
+    "edu":            1,   # special-ed / IEP / teaching experience
+    "behavioral":     1,   # behaviour support, ABA, social skills
+    "nonverbal":      1,   # nonspeaking clients, AAC
+    # --- Readiness ---
+    "virtual":          1,
+    "recent":           1,
+    "accepting":        1,
+    "target_community": 1, # from the directory's language field
+    # --- Penalties ---
+    "thin":          -4,
+    "adult_only":    -3,
+}
+
+FACTORS = [
+    # key, group, label, explanation
+    ("org_size",      "network", "Multi-facilitator organisation", "Several facilitators in this directory share this organisation (same email domain or business name) — one relationship reaches all of them."),
+    ("groups",        "network", "Runs group programs",           "Says they host workshops, trainings or support groups — a built-in audience of families."),
+    ("rc_reach",      "network", "Regional centers ticked",       "How many of the 21 Regional Centers they ticked on their profile. Self-declared, so it counts for less."),
+    ("website",       "network", "Own website",                   "Links their own website."),
+    ("social",        "network", "Social accounts",               "Links their own social accounts."),
+    ("multi_listing", "network", "Multiple directory listings",   "Listed themselves 2+ times."),
+    ("school",        "fit",     "Serves school-age kids",        "Says they work with children, teens or students (mentions of their own child are ignored)."),
+    ("academics",     "fit",     "Mentions academics / tutoring", "Mentions tutoring, math, literacy, study skills or test prep."),
+    ("edu",           "fit",     "Special-ed / IEP experience",   "Mentions IEPs, special education, teaching, ADHD or dyslexia."),
+    ("behavioral",    "fit",     "Behavior & social skills",      "Mentions behavior support, ABA, BCBA/RBT, social skills or self-regulation."),
+    ("nonverbal",     "fit",     "Nonverbal / AAC",               "Mentions nonspeaking clients, AAC, PECS or communication devices."),
+    ("virtual",       "ready",   "Works virtually",               "Says they meet by video / online."),
+    ("recent",        "ready",   "Recently trained",              "Directory training date is 2024 or later."),
+    ("accepting",     "ready",   "Accepting new clients",         "Says they're taking new clients."),
+    ("target_community", "ready", "Target-community language",    "Lists a language for a community we've won referrals in."),
+    ("thin",          "penalty", "Thin / outdated profile",       "Almost no bio — little to go on."),
+    ("adult_only",    "penalty", "Adults/seniors only",           "Mentions adults/seniors and never children."),
+]
+GROUP_LABEL = {"network": "Network (how many families one relationship reaches)",
+               "fit": "Relevance to our services",
+               "ready": "Readiness",
+               "penalty": "Penalties"}
+
+TIER_CUTOFFS = {"Hot": 8, "Warm": 5}   # Hot >= 8 (top ~8%), Warm 5-7, Cold < 5
+
+SHEET_TIERS = ("Hot", "Warm")   # which tiers go into the Google Sheets export
 
 NEXT_ACTION = {
-    "Hot": "Send the 1-page vendor sheet now and offer a 10-minute intro call or a free-trial link for one of their families.",
-    "Warm": "Add to a monthly value check-in; share a Learnability Parent Guide article they can pass on to parents.",
-    "Cold": "Deprioritise or archive; revisit only if their profile changes.",
+    "Hot": "Reach out first. Use the talking points on this page; lead with the network fact.",
+    "Warm": "Second wave, once the Hot list has been worked.",
+    "Cold": "Deprioritise; revisit only if their profile changes.",
 }
 
 # ---------------------------------------------------------------------------

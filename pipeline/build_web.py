@@ -13,7 +13,34 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web")
 DATA = os.path.join(WEB, "data")
 FILES = ["summary.json", "facilitators.json"]
+RC_NAMES = set()
 MARKER = '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>'
+
+
+def sheet(embedded):
+    """Spreadsheet-style lead sheet: web/sheet.html (self-contained) and
+    web/sheet/ (index.html + leads.json, for hosting)."""
+    sm = embedded["summary.json"]
+    RC_NAMES.update(sm["regional_centers"])
+    meta = {"fetched": sm.get("fetched") or "", "hot": sm["tier_cutoffs"]["Hot"], "warm": sm["tier_cutoffs"]["Warm"],
+            "listings": sm["raw_listings"], "total": sm["count"]}
+    rows = [{"id": x["id"], "tier": x["tier"], "score": x["score"], "name": x["name"], "org": x["org"],
+             "email": x["email"], "phone": x["phone"], "city": x["city"], "n": x["org_size"],
+             "kids": x["org_kids"], "groups": x["flags"]["groups"], "langs": ", ".join(l for l in x["langs"] if l != "Regional Centers" and l not in RC_NAMES),
+             "rc": x["rc_count"], "web": x["web"], "profile": x["profile"],
+             "acct": x["org_key"] or x["id"], "points": x["points"], "needs": x["needs"],
+             "email2": ", ".join(x["more_emails"]), "phone2": ", ".join(x["more_phones"]),
+             "social": [l["url"] for l in x["social"]]}
+            for x in embedded["facilitators.json"]]
+    tpl = open(os.path.join(WEB, "sheet_app.html"), encoding="utf-8").read()
+    assert "/*__DATA__*/null" in tpl
+    js = json.dumps({"rows": rows, "meta": meta}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    open(os.path.join(WEB, "sheet.html"), "w", encoding="utf-8").write(tpl.replace("/*__DATA__*/null", js, 1))
+    os.makedirs(os.path.join(WEB, "sheet"), exist_ok=True)
+    open(os.path.join(WEB, "sheet", "index.html"), "w", encoding="utf-8").write(tpl)
+    with open(os.path.join(WEB, "sheet", "leads.json"), "w", encoding="utf-8") as fh:   # one record per line
+        fh.write("[\n" + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":"))
+                                      for r in [meta] + rows) + "\n]\n")
 
 
 def main():
@@ -24,6 +51,7 @@ def main():
     assert MARKER in app
     out = os.path.join(WEB, "standalone.html")
     open(out, "w", encoding="utf-8").write(app.replace(MARKER, blob + MARKER, 1))
+    sheet(embedded)
     print(f"Wrote index.html and standalone.html ({os.path.getsize(out)//1024} KB).")
 
 

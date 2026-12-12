@@ -19,35 +19,78 @@ and Corner Health tools:
 ## What's on the map
 
 Every IF listed on **The SDP Network** directory (run by PPL for California DDS),
-pinned at the centre of the ZIP code on their profile, coloured by lead tier:
+pinned at the centre of the ZIP code on their profile, coloured by **lead tier**.
+The tier comes from one **lead score**: network + relevance + readiness − penalties.
+Every weight lives in plain text in `pipeline/config.py`.
 
-| Tier | Profile rule (from the rubric) | Next action |
+| Tier | Rule | Next action |
 |---|---|---|
-| 🔴 **Hot** | Fit 4–5 **and** serves school-age kids **and** shows open capacity **and** ticks ongoing facilitation / spending plans | Send 1-page vendor sheet, offer 10-min intro call or free-trial link |
-| 🟠 **Warm** | Everything in between (fit 3–4, or planning-focused) | Monthly value check-in + a Parent Guide article |
-| ⚪ **Cold** | Fit 0–2, or adults/seniors only, or a waitlist, or an almost empty profile | Deprioritise / archive |
+| 🔴 **Hot** | Lead score **8+** (top ~8%) | Reach out first |
+| 🟠 **Warm** | Lead score **5–7** | Second wave |
+| ⚪ **Cold** | Lead score **under 5** | Deprioritise |
 
-Click any facilitator to see: their score, a ✓/– for each trait **with the exact
-quote that earned it**, the best next action, contact details, and a link back to
+Click any facilitator to see their score, **talking points**, the score breakdown
+**with the exact quote behind each point**, contact details and a link back to
 their directory profile.
 
-### Fit score — one point per trait
+### The lead score (every weight editable in `config.py`)
 
-| Trait | How it's detected |
-|---|---|
-| School-age client focus | Bio mentions children, youth, teens, students, school age… |
-| Active service codes (099 / 340) | Ticks "Ongoing Independent Facilitation" or "Spending Plan Development" on the directory (the directory has no service-code field, so this is a **proxy**), or bio mentions 099/340/spending plans/transition |
-| Education / IEP background | Bio mentions IEPs, special ed, autism, teaching, ADHD/dyslexia, or being the parent of a child with a disability |
-| Virtual-service comfort | Bio mentions virtual, Zoom, remote, online, hybrid… |
-| Open client capacity | Bio says accepting/taking new clients, or runs workshops/webinars/orientations/support groups. Cancelled by "waitlist"/"not accepting" |
+Only signals that are a directory field, or a phrase that held up when sampled by
+hand, are scored.
+
+| Group | Factor | Weight |
+|---|---|---|
+| Network | 5+ / 2–4 facilitators listed under the same organisation | +3 / +2 |
+| Network | Runs group programs (hosting verb + workshop/support group) | +3 |
+| Network | Ticked 9+ / 3–8 of 21 regional centers (self-declared) | +2 / +1 |
+| Network | Own website / social accounts / multiple listings | +1 each |
+| Relevance | Serves school-age kids (their own child doesn't count) | +3 |
+| Relevance | Mentions academics / tutoring / math | +2 |
+| Relevance | Special-ed/IEP experience / behavior & social skills / nonverbal-AAC | +1 each |
+| Readiness | Works virtually / trained 2024+ / accepting clients / target-community language | +1 each |
+| Penalty | Thin profile / adults-only | −4 / −3 |
+
+Removed as unreliable: "organisation/team" guessed from LLC/Inc, "solo operator",
+"overwhelmed families", "names academic struggle", "statewide claim", "detailed
+profile", "multilingual", and "needs an academic partner" (an inference from silence).
+
+### Talking points (no script)
+
+Each lead carries a short list of facts for a call or email: organisation size,
+regional centers, and each relevant thing they say, with the quote. Nothing is
+inferred and no claims are made on The Learnability's behalf. The earlier drafted
+email and "why now" hooks were removed: three of the four cited claims could not
+be confirmed from their sources.
+
+### Google Sheets export
+
+`web/data/leads_sheet.csv` is a lean list for Google Sheets: Hot and Warm leads only,
+with contact details, talking points, and empty **Status / Last contact / Notes**
+columns for you. To refresh without losing your notes: download the sheet as CSV,
+save it as `pipeline/data/sheet_notes.csv`, and re-run `pipeline/build.py` — your
+three columns are carried over by the **ID** column.
+
+`web/data/leads_sheet.xlsx` is the same list with three **editable variables** at the
+top (clients per facilitator, share referred and signed up, revenue per family) and
+an **Est. revenue / yr** column: facilitators in the organisation who serve kids ×
+those three variables. The default variables are placeholders, not measured.
+
+### Lead sheet (spreadsheet-style page)
+
+`web/sheet.html` is a self-contained grid of every lead: sort, filter by tier or
+status, edit the three revenue variables at the top, and type a status, date and
+notes per lead. Click a name for the talking points. `web/sheet/` holds the same
+page plus `leads.json` for hosting. Source: `web/sheet_app.html`. Columns can be
+dragged to reorder and resized. It also shows **needs mentioned** on each profile
+(autism, ADHD, behavior support…, with the quote) and any **other email/phone**
+found on the facilitator's own website by `pipeline/fetch_contacts.py`.
 
 ### Outreach tracking (the "engagement" half of the tiers)
 
 In each facilitator's panel you can mark what happened after you reached out
 (opened, connected on LinkedIn, replied asking about pricing, no reply after two
-follow-ups…). The tier updates live, following the Hot/Warm/Cold engagement
-column of the rubric. **These notes are saved only in your own browser** — nothing
-is sent anywhere. Use **⭳ CSV** to export your list with your notes.
+follow-ups…). The tier updates live. **These notes are saved only in your own
+browser** — nothing is sent anywhere. Use **⭳ CSV** to export your list with notes.
 
 ---
 
@@ -58,7 +101,28 @@ is sent anywhere. Use **⭳ CSV** to export your list with your notes.
   Regional-center IF lists (e.g. Lanterman's LA County list) are mostly PDFs and
   are a good next source to merge in.
 - **Missing ≠ no.** Scores only see what each IF chose to write. A trait with no
-  evidence usually means "didn't say", not "doesn't do".
+  evidence usually means "didn't say", not "doesn't do". This bites hardest on
+  **virtual** and **open capacity**: only ~4–5% of profiles use those words, even
+  though far more facilitators surely work online and want clients. Treat those
+  two as weak positive signals, never as disqualifiers.
+- **South Asian is a weak signal.** The directory has no South Asian language
+  field (it lists Spanish, Korean, Vietnamese, Chinese, Armenian, Tagalog…), so
+  South Asian is detected only from bio phrases (Hindi, Punjabi, Urdu…) and will
+  undercount. Hispanic, Korean and Vietnamese come from the Languages field and
+  are reliable.
+- **Social = only what they listed.** We capture a facilitator's own website and
+  social links **when they put them on their directory profile**. We don't crawl
+  LinkedIn/Facebook/Instagram (login-walled, and against their terms).
+- **No caseload data.** The directory does not publish how many cases anyone has
+  handled, so nobody is ranked by experience or how busy they are. "Freshly
+  active" (the IF-trained date) is the closest honest proxy. Network size is
+  inferred from organisation size, group programs and regional centers ticked,
+  not from an actual client count.
+- **Keyword matching still errs.** The matchers were tightened and hand-sampled,
+  but a few wrong hits remain (e.g. "CPR training for infants, children and adults"
+  counts as serving kids). Read the quote before relying on a point.
+- **Weights are judgement, not measured.** Nothing has been checked against which
+  facilitators actually referred families.
 - **Locations are ZIP-level.** Pins sit at the ZIP centre (slightly nudged so
   neighbours don't overlap). IFs with no ZIP are pinned at their first Regional
   Center's office and marked as a guess.
@@ -72,10 +136,10 @@ is sent anywhere. Use **⭳ CSV** to export your list with your notes.
 ## How it's built
 
 ```
-pipeline/config.py             all rules, patterns, tiers, sources, Regional Center list
+pipeline/config.py             all rules, patterns, factor WEIGHTS, tier cut-offs, sources, RC list
 pipeline/fetch_sdp_network.py  fetches the public directory -> pipeline/data/sdp_network_extract.json
 pipeline/convert_browser_extract.py  (draft only) turns the browser-captured rows into the same extract file
-pipeline/build.py              merges duplicates, geocodes ZIPs, scores, tiers -> web/data/*.json + leads.csv
+pipeline/build.py              merges duplicates, geocodes ZIPs, rolls up organisations, scores/tiers, writes talking points -> web/data/*.json + leads.csv
 pipeline/build_web.py          web/app.html -> web/index.html + web/standalone.html
 web/                           the site GitHub Pages serves
 ```
@@ -89,5 +153,7 @@ python pipeline/build.py
 python pipeline/build_web.py
 ```
 
-The fetcher keeps only what scoring needs: profile fields, a short bio opening,
-and ~100-character evidence snippets around each rubric match.
+The fetcher now keeps the **full** profile text (so patterns match everything the
+person wrote, not just the first sentence) plus every external link on the
+profile — their website and any social accounts — minus the directory operator's
+own footer links.
