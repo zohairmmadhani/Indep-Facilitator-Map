@@ -80,7 +80,10 @@ those three variables. The default variables are placeholders, not measured.
 `web/sheet.html` is a self-contained grid of every lead: sort, filter by tier or
 status, edit the three revenue variables at the top, and type a status, date and
 notes per lead. Click a name for the talking points. `web/sheet/` holds the same
-page plus `leads.json` for hosting. Source: `web/sheet_app.html`.
+page plus `leads.json` for hosting. Source: `web/sheet_app.html`. Columns can be
+dragged to reorder and resized. It also shows **needs mentioned** on each profile
+(autism, ADHD, behavior support…, with the quote) and any **other email/phone**
+found on the facilitator's own website by `pipeline/fetch_contacts.py`.
 
 ### Outreach tracking (the "engagement" half of the tiers)
 

@@ -67,6 +67,28 @@ PATTERNS = {
     "groups": r"\b((host|hold|lead|led|run|offer|present|co-?lead|provid|conduct|deliver)(s|ed|ing|es)?\s+(\S+\s+){0,3}?(workshops?|webinars?|support groups?|grupos? de apoyo|trainings? (to|for)|seminars?|parent (groups?|classes))|presented at (\S+\s+){0,2}support groups?|support group facilitat\w*|workshop facilitator|available for (presentations?|workshops?|trainings?))",
 }
 
+# Needs / diagnoses named on the profile (shown as tags with the quote; not scored).
+# A mention can be about the facilitator's own family member — read the quote.
+NEEDS = [
+    ("Autism", r"\b(autis\w*|(?-i:ASD)\b|asperger\w*)"),
+    ("Down syndrome", r"\bdown'?s? syndrome\b"),
+    ("ADHD", r"\b(ADHD|attention deficit)\b"),
+    ("Intellectual disability", r"\bintellectual(ly)? (disab\w*|delay\w*)"),
+    ("Cerebral palsy", r"\bcerebral palsy\b"),
+    ("Epilepsy / seizures", r"\b(epilep\w*|seizures?)\b"),
+    ("Learning disability / dyslexia", r"\b(learning (disabilit\w*|differences?)|dyslexi\w*|dyscalculia|dysgraphia)\b"),
+    ("Nonverbal / AAC", PATTERNS["nonverbal"]),
+    ("Behavior support", r"\b(behavior\w* (support|challeng|intervention|plan|issue|need)\w*|challenging behavior\w*|(?-i:ABA)\b|applied behavior\w*|BCBA|(?-i:RBT)\b)"),
+    ("Social skills", r"\b(social skills?|social[- ]emotional|self[- ]?regulation|emotional regulation)\b"),
+    ("Deaf / hard of hearing", r"\b(deaf|hard of hearing|(?-i:ASL)\b|sign language)\b"),
+    ("Blind / low vision", r"\b(blind|low vision|visual(ly)? impair\w*)\b"),
+    ("Mental health", r"\b(mental health|anxiety|depression|trauma[- ]informed)\b"),
+    ("Medically complex", r"\b(medically (fragile|complex)|complex medical|rare (disease|genetic)\w*|rett syndrome|pitt hopkins)\b"),
+    ("Early childhood", r"\b(early (start|intervention|childhood)|toddlers?|infants?|preschool\w*)\b"),
+    ("Teens / transition age", r"\b(transition[- ]age|teen(ager)?s?|adolescen\w*|high school|young adults?)\b"),
+    ("IEP / school support", r"\b(IEPs?|individuali[sz]ed education\w*|504 plans?|special education)\b"),
+]
+
 # A "school" match is ignored when these words come just before it in the same
 # sentence — it is about the facilitator's own family, not who they serve.
 PERSONAL_CONTEXT = r"\b(my|our|her|his|own|mi|mis|mother|mom|father|dad|madre|padre|parents?|grandparent|grandmother|raising|sibling|sister|brother)\b[^.!?]{0,60}$"

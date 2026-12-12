@@ -23,6 +23,8 @@ NEED = [k for k, _, _ in C.TRAITS]            # the five service-fit traits (kep
 SOCIAL_HOSTS = ("linkedin", "facebook", "fb.com", "instagram", "youtube", "youtu.be",
                 "tiktok", "twitter", "x.com", "yelp", "psychologytoday", "linktr",
                 "calendly", "threads.net", "nextdoor")
+RX_NEEDS = [(lbl, re.compile(rx, re.I)) for lbl, rx in C.NEEDS]
+SITE_CONTACTS = os.path.join(ROOT, "pipeline", "data", "site_contacts.json")   # from fetch_contacts.py (optional)
 RX_PERSONAL = re.compile(C.PERSONAL_CONTEXT, re.I)
 GENERIC_MAIL = {"gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "icloud.com", "aol.com", "me.com",
                 "msn.com", "live.com", "sbcglobal.net", "att.net", "comcast.net", "ymail.com", "protonmail.com",
@@ -94,7 +96,7 @@ def talking_points(x):
     FL = {k: lbl for k, _, lbl, _ in C.FACTORS}
     for k in FIT_ORDER:
         if k in f: add(FL[k], e.get(k, ""))
-    other = [l for l in x["langs"] if l != "English"]
+    other = [l for l in x["langs"] if l != "English" and l != "Regional Centers" and l not in C.REGIONAL_CENTERS]
     if other: add("Works in " + ", ".join(other) + " (directory field)")
     if "virtual" in f: add("Works virtually", e.get("virtual", ""))
     if "accepting" in f: add("Says they're accepting new clients", e.get("accepting", ""))
@@ -233,7 +235,14 @@ def score(rec):
     if thin: reasons.append("But the profile is nearly empty.")
     if adult_only: reasons.append("But mentions adults/seniors and never children.")
 
+    needs = []
+    for lbl, rx in RX_NEEDS:
+        m = rx.search(full)
+        if m:
+            needs.append({"t": lbl, "q": ev(full, m)})
+
     return {
+        "needs": needs,
         "pts": pts, "score": total, "tier": tier, "why": reasons, "evidence": evidence,
         "factors": fp, "top_pain": top_pain, "rc_count": n_rc,
         "communities": communities, "comm_ev": comm_ev, "target": target,
@@ -406,6 +415,12 @@ def main():
             "account": (max(set(org_names[r["org_key"]]), key=org_names[r["org_key"]].count) or r["org_key"][2:]) if r["org_size"] > 1 else "",
             **s,
         })
+    sites = json.load(open(SITE_CONTACTS, encoding="utf-8")) if os.path.exists(SITE_CONTACTS) else {}
+    for x in out:
+        sc = sites.get((x["web"] or "").rstrip("/"), {})
+        have_p = re.sub(r"\D", "", x["phone"])[-10:]
+        x["more_emails"] = [e for e in sc.get("emails", []) if e != x["email"].lower()]
+        x["more_phones"] = [p for p in sc.get("phones", []) if p != have_p]
     kid_n = {}
     for x in out:
         k = x["org_key"] or x["id"]

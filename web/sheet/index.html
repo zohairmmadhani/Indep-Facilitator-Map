@@ -53,25 +53,27 @@ h1{font-size:18px;font-weight:600;margin:0;letter-spacing:-.01em}
 .grow{flex:1}
 .note{font-size:12px;color:var(--muted)}
 #wrap{flex:1;min-height:0;overflow:auto;background:var(--panel)}
-table{border-collapse:separate;border-spacing:0;font-size:13px;min-width:100%}
-th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 9px;white-space:nowrap;text-align:left;vertical-align:middle}
+table{border-collapse:separate;border-spacing:0;font-size:13px;table-layout:fixed}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px 9px;white-space:nowrap;text-align:left;vertical-align:middle;overflow:hidden;text-overflow:ellipsis}
 thead th{position:sticky;top:0;z-index:3;background:var(--head);font-weight:600;font-size:12px;cursor:pointer;user-select:none}
 thead th.nosort{cursor:default}
+thead th[draggable=true]{cursor:grab}
+thead th.over{box-shadow:inset 3px 0 0 var(--accent)}
+.rz{position:absolute;top:0;right:0;width:7px;height:100%;cursor:col-resize}
+.rz:hover,.rz.on{background:var(--accent)}
 thead th .ar{color:var(--accent);margin-left:3px}
-td.rn,th.rn{position:sticky;left:0;z-index:2;background:var(--head);color:var(--muted);text-align:right;font:12px var(--mono);width:40px;min-width:40px}
-td.nm,th.nm{position:sticky;left:40px;z-index:2;background:var(--panel);min-width:190px;max-width:230px;overflow:hidden;text-overflow:ellipsis}
+td.rn,th.rn{position:sticky;left:0;z-index:2;background:var(--head);color:var(--muted);text-align:right;font:12px var(--mono)}
+td.nm,th.nm{position:sticky;left:40px;z-index:2;background:var(--panel)}
 thead th.rn,thead th.nm{z-index:4;background:var(--head)}
 td.nm button{all:unset;cursor:pointer;font-weight:500;color:var(--accent)}
 td.nm button:hover{text-decoration:underline}
 td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
-td.clip{max-width:210px;overflow:hidden;text-overflow:ellipsis}
 td.ed{background:var(--edit);padding:0}
-td.ed input,td.ed select{width:100%;border:0;background:transparent;padding:6px 8px;min-width:120px}
-td.ed input.notes{min-width:240px}
+td.ed input,td.ed select{width:100%;border:0;background:transparent;padding:6px 8px}
 tbody tr:hover td:not(.rn):not(.ed){background:var(--accent-soft)}
 .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:600;color:#fff}
 .pill.Hot{background:var(--hot)}.pill.Warm{background:var(--warm)}.pill.Cold{background:var(--cold)}
-tr.detail td{white-space:normal;background:var(--bg);padding:12px 18px 14px 58px}
+tr.detail td{white-space:normal;overflow:visible;background:var(--bg);padding:12px 18px 14px 58px}
 .detail ul{margin:0 0 8px;padding-left:18px;max-width:78ch}
 .detail li{margin-bottom:5px}
 .detail q{display:block;color:var(--muted);font-size:12.5px}
@@ -116,10 +118,13 @@ tr.detail td{white-space:normal;background:var(--bg);padding:12px 18px 14px 58px
       <li>The public SDP Network directory of independent facilitators, read on <span id="gDate"></span>.</li>
       <li><span id="gListings"></span> listings, merged into <span id="gTotal"></span> people, because many list themselves more than once.</li>
       <li>Everything here is what each facilitator wrote on their own profile. Click a name to see the exact sentence behind each point.</li>
+      <li>Other email and phone come from the facilitator's own website, where they linked one.</li>
       <li>People who share an email domain or business name are counted as one organisation.</li>
     </ul></div>
     <div><h2>Important to know</h2><ul>
       <li>A blank means they did not say it. It does not mean they do not do it.</li>
+      <li>Needs mentioned lists conditions named on the profile. Some describe the facilitator's own child, so read the quote.</li>
+      <li>Drag a column heading to move it. Drag its right edge to resize it.</li>
       <li>Points are matched by keyword and some are wrong. Read the quote before you rely on one.</li>
       <li>Revenue is a rough estimate. The three yellow numbers at the top are placeholders until you enter your own.</li>
       <li>People in the same organisation show the same revenue figure. It is the total for that organisation.</li>
@@ -134,48 +139,66 @@ tr.detail td{white-space:normal;background:var(--bg);padding:12px 18px 14px 58px
   <button class="chip" id="cCold" data-t="Cold" aria-pressed="false"><i style="background:var(--cold)"></i>Cold <span></span></button>
   <select id="fStatus" aria-label="Filter by status"><option value="*">Any status</option><option value="">No status yet</option></select>
   <span class="grow"></span>
+  <button class="btn" id="resetCols">Reset columns</button>
   <span class="note" id="saveNote">Notes are saved in this browser only.</span>
   <button class="btn" id="copyCsv">Copy rows as CSV</button>
 </div>
-<div id="wrap"><table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
+<div id="wrap"><table id="tbl"><colgroup id="cg"></colgroup><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
 
 <script>
 const EMBED=/*__DATA__*/null;
 const STATUSES=["","Emailed","Called","Replied","Meeting set","Referring","Not interested"];
-const LS_NOTES="ifsheet.notes.v1", LS_VARS="ifsheet.vars.v1";
+const LS_NOTES="ifsheet.notes.v1", LS_VARS="ifsheet.vars.v2", LS_COLS="ifsheet.cols.v1";
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=n=>"$"+Math.round(n).toLocaleString("en-US");
 const $=id=>document.getElementById(id);
 function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 
-let ROWS=[], NOTES=lsGet(LS_NOTES,{}), VARS=Object.assign({clients:20,share:2,rev:3000},lsGet(LS_VARS,{}));
+let ROWS=[], NOTES=lsGet(LS_NOTES,{}), VARS=Object.assign({clients:20,share:2,rev:7000},lsGet(LS_VARS,{}));
 let tiers=new Set(["Hot","Warm"]), sortK=null, sortDir=1, open=new Set(), db=null;
 
 const est=r=>r.kids*VARS.clients*(VARS.share/100)*VARS.rev;
+const link=(u,t)=>/^https:\/\//.test(u||"")?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:"";
+const host=u=>String(u||"").replace(/^https?:\/\/(www\.)?/,"").split(/[/?]/)[0];
+const cp=v=>v?`<span class="copyable" title="Click to copy">${esc(v)}</span>`:"";
+// key, label, sort value, cell html (null = editable), class, default width
 const COLS=[
- ["tier","Tier",r=>r.tier,r=>`<span class="pill ${r.tier}">${r.tier}</span>`],
- ["score","Score",r=>r.score,r=>r.score,"num"],
- ["org","Organisation",r=>r.org.toLowerCase(),r=>esc(r.org),"clip"],
- ["est","Est. revenue / yr",est,r=>money(est(r)),"num"],
- ["status","Status",r=>(NOTES[r.id]||{}).status||"",null,"ed"],
- ["last","Last contact",r=>(NOTES[r.id]||{}).last||"",null,"ed"],
- ["notes","Notes",r=>(NOTES[r.id]||{}).notes||"",null,"ed"],
- ["email","Email",r=>r.email,r=>`<span class="copyable" title="Click to copy">${esc(r.email)}</span>`,"clip"],
- ["phone","Phone",r=>r.phone,r=>`<span class="copyable" title="Click to copy">${esc(r.phone)}</span>`],
- ["city","City",r=>r.city,r=>esc(r.city)],
- ["n","In org",r=>r.n,r=>r.n,"num"],
- ["kids","Serve kids",r=>r.kids,r=>r.kids,"num"],
- ["groups","Runs groups",r=>r.groups?1:0,r=>r.groups?"Yes":""],
- ["langs","Languages",r=>r.langs,r=>esc(r.langs),"clip"],
+ ["tier","Tier",r=>r.tier,r=>`<span class="pill ${r.tier}">${r.tier}</span>`,"",66],
+ ["score","Score",r=>r.score,r=>r.score,"num",62],
+ ["org","Organisation",r=>r.org.toLowerCase(),r=>esc(r.org),"",200],
+ ["est","Est. revenue / yr",est,r=>money(est(r)),"num",130],
+ ["needs","Needs mentioned",r=>r.needs.length,r=>esc(r.needs.map(n=>n.t).join(", ")),"",260],
+ ["email","Email",r=>r.email,r=>cp(r.email),"",220],
+ ["phone","Phone",r=>r.phone,r=>cp(r.phone),"",112],
+ ["email2","Other email (their site)",r=>r.email2,r=>cp(r.email2),"",200],
+ ["phone2","Other phone (their site)",r=>r.phone2,r=>cp(r.phone2),"",150],
+ ["web","Website",r=>host(r.web),r=>link(r.web,host(r.web)),"",170],
+ ["social","Social",r=>r.social.length,r=>r.social.map(u=>link(u,host(u).split(".")[0])).join(" "),"",150],
+ ["city","City",r=>r.city,r=>esc(r.city),"",120],
+ ["n","In org",r=>r.n,r=>r.n,"num",64],
+ ["kids","Serve kids",r=>r.kids,r=>r.kids,"num",84],
+ ["groups","Runs groups",r=>r.groups?1:0,r=>r.groups?"Yes":"","",96],
+ ["langs","Languages",r=>r.langs,r=>esc(r.langs),"",170],
+ ["status","Status",r=>(NOTES[r.id]||{}).status||"",null,"ed",130],
+ ["last","Last contact",r=>(NOTES[r.id]||{}).last||"",null,"ed",140],
+ ["notes","Notes",r=>(NOTES[r.id]||{}).notes||"",null,"ed",280],
 ];
-
+const CK=Object.fromEntries(COLS.map(c=>[c[0],c]));
+let LAY=lsGet(LS_COLS,{});
+function order(){const o=(LAY.order||[]).filter(k=>CK[k]); COLS.forEach(c=>{if(!o.includes(c[0]))o.push(c[0]);}); return o.map(k=>CK[k]);}
+const wOf=k=>(LAY.w||{})[k]||(k==="name"?210:CK[k][5]);
+function layout(){
+  const cs=order(); let tot=40+wOf("name");
+  $("cg").innerHTML=`<col style="width:40px"><col data-k="name" style="width:${wOf("name")}px">`+cs.map(c=>{tot+=wOf(c[0]);return `<col data-k="${c[0]}" style="width:${wOf(c[0])}px">`;}).join("");
+  $("tbl").style.width=tot+"px";
+}
 function visible(){
   const q=$("q").value.trim().toLowerCase(), fs=$("fStatus").value;
   let v=ROWS.filter(r=>tiers.has(r.tier)
     && (!q||(r.name+" "+r.org+" "+r.city).toLowerCase().includes(q))
     && (fs==="*"||((NOTES[r.id]||{}).status||"")===fs));
-  if(sortK){const c=sortK==="name"?[0,0,r=>r.name.toLowerCase()]:COLS.find(c=>c[0]===sortK);
+  if(sortK){const c=sortK==="name"?[0,0,r=>r.name.toLowerCase()]:CK[sortK];
     v=v.slice().sort((a,b)=>{const x=c[2](a),y=c[2](b);return (x<y?-1:x>y?1:a.i-b.i)*sortDir});}
   return v;
 }
@@ -186,19 +209,21 @@ function edCell(k,r){
   return `<input data-k="notes" class="notes" type="text" aria-label="Notes" value="${esc(n.notes||"")}">`;
 }
 function detail(r){
-  const link=(u,t)=>/^https:\/\//.test(u||"")?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:"";
   const links=[link(r.web,"Website"),link(r.profile,"Directory profile")].filter(Boolean).join(" · ");
+  const li=a=>a.map(p=>`<li>${esc(p.t)}${p.q?`<q>${esc(p.q)}</q>`:""}</li>`).join("");
   return `<tr class="detail" data-d="${r.id}"><td colspan="${COLS.length+2}">
-    <ul>${r.points.map(p=>`<li>${esc(p.t)}${p.q?`<q>${esc(p.q)}</q>`:""}</li>`).join("")||"<li>No talking points on this profile.</li>"}</ul>
+    <ul>${li(r.points)||"<li>No talking points on this profile.</li>"}</ul>
+    ${r.needs.length?`<div class="note" style="margin-bottom:4px">Needs mentioned on their profile (may refer to their own family):</div><ul>${li(r.needs)}</ul>`:""}
     <div class="note">Regional centers ticked: ${r.rc}${links?" · "+links:""}</div></td></tr>`;
 }
 function render(){
-  const v=visible();
-  $("head").innerHTML=`<th class="rn nosort"></th><th class="nm" data-s="name">Name${sortK==="name"?`<span class="ar">${sortDir>0?"▲":"▼"}</span>`:""}</th>`+
-    COLS.map(c=>`<th data-s="${c[0]}">${c[1]}${sortK===c[0]?`<span class="ar">${sortDir>0?"▲":"▼"}</span>`:""}</th>`).join("");
+  const v=visible(), cs=order(), ar=k=>sortK===k?`<span class="ar">${sortDir>0?"▲":"▼"}</span>`:"";
+  layout();
+  $("head").innerHTML=`<th class="rn nosort"></th><th class="nm" data-s="name" style="position:sticky">Name${ar("name")}<span class="rz" data-rz="name"></span></th>`+
+    cs.map(c=>`<th data-s="${c[0]}" draggable="true" style="position:sticky">${c[1]}${ar(c[0])}<span class="rz" data-rz="${c[0]}"></span></th>`).join("");
   $("body").innerHTML=v.map((r,i)=>`<tr data-id="${r.id}"><td class="rn">${i+1}</td>
     <td class="nm"><button aria-expanded="${open.has(r.id)}" title="Show talking points">${esc(r.name)}</button></td>`+
-    COLS.map(c=>`<td class="${c[4]||""}" data-c="${c[0]}">${c[3]?c[3](r):edCell(c[0],r)}</td>`).join("")+`</tr>`+(open.has(r.id)?detail(r):"")).join("");
+    cs.map(c=>`<td class="${c[4]||""}" data-c="${c[0]}">${c[3]?c[3](r):edCell(c[0],r)}</td>`).join("")+`</tr>`+(open.has(r.id)?detail(r):"")).join("");
   totals(v);
 }
 function totals(v){
@@ -221,7 +246,7 @@ function saveNote(id){
 }
 function saveVars(){
   lsSet(LS_VARS,VARS);
-  if(db) pending._v=(pending._v||Promise.resolve()).then(()=>db.doc("settings/vars").set(VARS).catch(()=>{}));
+  if(db) pending._v=(pending._v||Promise.resolve()).then(()=>db.doc("settings/vars2").set(VARS).catch(()=>{}));
 }
 function applyRemote(id,d){
   NOTES[id]={status:d.status||"",last:d.last||"",notes:d.notes||""};
@@ -234,7 +259,7 @@ function connect(){
     if(!d) return; db=d;
     $("saveNote").textContent="Notes are saved to this page.";
     d.collection("leads").onSnapshot(s=>{s.docs.forEach(x=>{const v=x.data();if(v&&v.id&&BY[v.id])applyRemote(v.id,v);});lsSet(LS_NOTES,NOTES);},()=>{});
-    d.doc("settings/vars").onSnapshot(s=>{if(!s.exists)return;const v=s.data();
+    d.doc("settings/vars2").onSnapshot(s=>{if(!s.exists)return;const v=s.data();
       ["clients","share","rev"].forEach(k=>{if(typeof v[k]==="number")VARS[k]=v[k];});showVars();refreshEst();},()=>{});
   }).catch(()=>{});
 }
@@ -249,8 +274,21 @@ $("q").addEventListener("input",render);
 $("fStatus").addEventListener("change",render);
 document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{
   const t=b.dataset.t; tiers.has(t)?tiers.delete(t):tiers.add(t); b.setAttribute("aria-pressed",tiers.has(t)); render();}));
-$("head").addEventListener("click",e=>{const th=e.target.closest("th[data-s]"); if(!th) return;
+$("head").addEventListener("click",e=>{const th=e.target.closest("th[data-s]"); if(!th||rzing||e.target.closest(".rz")) return;
   const k=th.dataset.s; if(sortK===k){ if(sortDir===-1){sortK=null;sortDir=1;} else sortDir=-1; } else {sortK=k;sortDir=(k==="score"||k==="est"||k==="n"||k==="kids"||k==="groups")?-1:1; if(sortDir===-1){/* numbers start high */}} render();});
+let dragK=null, rzing=false;
+$("head").addEventListener("dragstart",e=>{const th=e.target.closest("th[draggable]"); if(!th||rzing){e.preventDefault();return;} dragK=th.dataset.s; e.dataTransfer.effectAllowed="move"; try{e.dataTransfer.setData("text/plain",dragK);}catch(_){}});
+$("head").addEventListener("dragover",e=>{const th=e.target.closest("th[draggable]"); if(!dragK||!th) return; e.preventDefault();
+  document.querySelectorAll("th.over").forEach(x=>x.classList.remove("over")); th.classList.add("over");});
+$("head").addEventListener("dragend",()=>{dragK=null;document.querySelectorAll("th.over").forEach(x=>x.classList.remove("over"));});
+$("head").addEventListener("drop",e=>{const th=e.target.closest("th[draggable]"); if(!dragK||!th) return; e.preventDefault();
+  const o=order().map(c=>c[0]).filter(k=>k!==dragK), to=th.dataset.s; if(to!==dragK){o.splice(o.indexOf(to),0,dragK); LAY.order=o; lsSet(LS_COLS,LAY);} dragK=null; render();});
+$("head").addEventListener("pointerdown",e=>{const h=e.target.closest(".rz"); if(!h) return; e.preventDefault(); rzing=true; h.classList.add("on");
+  const k=h.dataset.rz, x0=e.clientX, w0=wOf(k); LAY.w=LAY.w||{};
+  const mv=ev=>{LAY.w[k]=Math.max(48,Math.round(w0+ev.clientX-x0)); layout();};
+  const up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);h.classList.remove("on");lsSet(LS_COLS,LAY);setTimeout(()=>{rzing=false;},0);};
+  addEventListener("pointermove",mv); addEventListener("pointerup",up);});
+$("resetCols").addEventListener("click",()=>{LAY={};lsSet(LS_COLS,LAY);render();});
 $("body").addEventListener("click",e=>{
   const b=e.target.closest("td.nm button");
   if(b){const id=b.closest("tr").dataset.id; open.has(id)?open.delete(id):open.add(id); render(); return;}
@@ -263,10 +301,10 @@ $("body").addEventListener("change",e=>{
 });
 $("copyCsv").addEventListener("click",()=>{
   const q=s=>'"'+String(s==null?"":s).replace(/"/g,'""')+'"';
-  const head=["Tier","Score","Name","Organisation","Est revenue / yr","Status","Last contact","Notes","Email","Phone","City","In org","Serve kids","Runs groups","Languages","Talking points","Profile","ID"];
+  const head=["Tier","Score","Name","Organisation","Est revenue / yr","Needs mentioned","Email","Phone","Other email","Other phone","Website","City","In org","Serve kids","Runs groups","Languages","Talking points","Profile","Status","Last contact","Notes","ID"];
   const lines=[head.join(",")].concat(visible().map(r=>{const n=NOTES[r.id]||{};
-    return [r.tier,r.score,r.name,r.org,Math.round(est(r)),n.status,n.last,n.notes,r.email,r.phone,r.city,r.n,r.kids,r.groups?"Yes":"",r.langs,
-      r.points.map(p=>p.t+(p.q?' - "'+p.q+'"':"")).join(" | "),r.profile,r.id].map(q).join(",");}));
+    return [r.tier,r.score,r.name,r.org,Math.round(est(r)),r.needs.map(x=>x.t).join("; "),r.email,r.phone,r.email2,r.phone2,r.web,r.city,r.n,r.kids,r.groups?"Yes":"",r.langs,
+      r.points.map(p=>p.t+(p.q?' - "'+p.q+'"':"")).join(" | "),r.profile,n.status,n.last,n.notes,r.id].map(q).join(",");}));
   const b=$("copyCsv");
   navigator.clipboard.writeText(lines.join("\n")).then(()=>{b.textContent="Copied "+(lines.length-1)+" rows";},()=>{b.textContent="Copy was blocked";}).finally(()=>setTimeout(()=>{b.textContent="Copy rows as CSV";},1600));
 });
