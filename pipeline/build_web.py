@@ -25,16 +25,18 @@ def sheet(embedded):
              "rc": x["rc_count"], "web": x["web"], "profile": x["profile"],
              "acct": x["org_key"] or x["id"], "points": x["points"]}
             for x in embedded["facilitators.json"]]
-    fetched = embedded["summary.json"].get("fetched") or ""
+    sm = embedded["summary.json"]
+    meta = {"fetched": sm.get("fetched") or "", "hot": sm["tier_cutoffs"]["Hot"], "warm": sm["tier_cutoffs"]["Warm"],
+            "listings": sm["raw_listings"], "total": sm["count"]}
     tpl = open(os.path.join(WEB, "sheet_app.html"), encoding="utf-8").read()
     assert "/*__DATA__*/null" in tpl
-    js = json.dumps({"rows": rows, "fetched": fetched}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    js = json.dumps({"rows": rows, "meta": meta}, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     open(os.path.join(WEB, "sheet.html"), "w", encoding="utf-8").write(tpl.replace("/*__DATA__*/null", js, 1))
     os.makedirs(os.path.join(WEB, "sheet"), exist_ok=True)
     open(os.path.join(WEB, "sheet", "index.html"), "w", encoding="utf-8").write(tpl)
     with open(os.path.join(WEB, "sheet", "leads.json"), "w", encoding="utf-8") as fh:   # one record per line
         fh.write("[\n" + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":"))
-                                      for r in [{"fetched": fetched}] + rows) + "\n]\n")
+                                      for r in [meta] + rows) + "\n]\n")
 
 
 def main():

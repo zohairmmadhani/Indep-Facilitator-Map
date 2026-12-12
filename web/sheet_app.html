@@ -77,6 +77,12 @@ tr.detail td{white-space:normal;background:var(--bg);padding:12px 18px 14px 58px
 .detail q{display:block;color:var(--muted);font-size:12.5px}
 .detail a{color:var(--accent)}
 .copyable{cursor:copy}
+#guide{background:var(--panel);border-bottom:1px solid var(--line);padding:8px 18px}
+#guide summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--accent)}
+#guide .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 32px;padding:8px 0 6px}
+#guide h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 5px;font-weight:600}
+#guide ul{margin:0;padding-left:17px;font-size:13px;max-width:62ch}
+#guide li{margin-bottom:4px}
 @media (max-width:640px){.totals{margin-left:0}.bar input[type=search]{width:100%}}
 </style>
 </head>
@@ -96,6 +102,31 @@ tr.detail td{white-space:normal;background:var(--bg);padding:12px 18px 14px 58px
     <div class="tot"><b id="tRev">$0</b><span>est. revenue / yr, shown</span></div>
   </div>
 </header>
+<details id="guide" open>
+  <summary>How to read this sheet</summary>
+  <div class="cols">
+    <div><h2>Hot, Warm, Cold</h2><ul>
+      <li><span class="pill Hot">Hot</span> score <span id="gHot"></span> or more. Contact these first.</li>
+      <li><span class="pill Warm">Warm</span> score <span id="gWarm"></span>. Second wave.</li>
+      <li><span class="pill Cold">Cold</span> anything lower. Hidden until you switch it on.</li>
+      <li>The score adds points for <b>network</b> (several facilitators in one organisation, runs workshops or support groups, many regional centers, own website or social accounts) and <b>relevance</b> (works with kids, academics, special education, behavior, nonverbal clients).</li>
+      <li>It takes points away for a near-empty profile or one that only mentions adults.</li>
+    </ul></div>
+    <div><h2>Where the data came from</h2><ul>
+      <li>The public SDP Network directory of independent facilitators, read on <span id="gDate"></span>.</li>
+      <li><span id="gListings"></span> listings, merged into <span id="gTotal"></span> people, because many list themselves more than once.</li>
+      <li>Everything here is what each facilitator wrote on their own profile. Click a name to see the exact sentence behind each point.</li>
+      <li>People who share an email domain or business name are counted as one organisation.</li>
+    </ul></div>
+    <div><h2>Important to know</h2><ul>
+      <li>A blank means they did not say it. It does not mean they do not do it.</li>
+      <li>Points are matched by keyword and some are wrong. Read the quote before you rely on one.</li>
+      <li>Revenue is a rough estimate. The three yellow numbers at the top are placeholders until you enter your own.</li>
+      <li>People in the same organisation show the same revenue figure. It is the total for that organisation.</li>
+      <li>Nobody publishes how many clients a facilitator has, and the scoring has not been checked against who has referred families to you.</li>
+    </ul></div>
+  </div>
+</details>
 <div class="bar">
   <input id="q" type="search" placeholder="Search name, organisation, city">
   <button class="chip" id="cHot" data-t="Hot" aria-pressed="true"><i style="background:var(--hot)"></i>Hot <span></span></button>
@@ -244,13 +275,17 @@ $("copyCsv").addEventListener("click",()=>{
 let BY={};
 function start(data){
   ROWS=data.rows; ROWS.forEach((r,i)=>{r.i=i;BY[r.id]=r;});
-  $("built").textContent="directory read "+data.fetched;
+  const m=data.meta; $("built").textContent="directory read "+m.fetched;
+  $("gHot").textContent=m.hot; $("gWarm").textContent=m.warm+" to "+(m.hot-1); $("gDate").textContent=m.fetched;
+  $("gListings").textContent=m.listings; $("gTotal").textContent=m.total;
+  const g=$("guide"); if(lsGet("ifsheet.guide.v1",{}).closed) g.open=false;
+  g.addEventListener("toggle",()=>lsSet("ifsheet.guide.v1",{closed:!g.open}));
   ["Hot","Warm","Cold"].forEach(t=>{$("c"+t).querySelector("span").textContent=ROWS.filter(r=>r.tier===t).length;});
   $("fStatus").insertAdjacentHTML("beforeend",STATUSES.filter(Boolean).map(s=>`<option>${s}</option>`).join(""));
   showVars(); render(); connect();
 }
 if(EMBED) start(EMBED);
-else fetch("leads.json").then(r=>r.json()).then(rows=>start({rows:rows.slice(1),fetched:rows[0].fetched}))
+else fetch("leads.json").then(r=>r.json()).then(rows=>start({rows:rows.slice(1),meta:rows[0]}))
   .catch(()=>{$("body").innerHTML='<tr><td colspan="16">The lead data did not load. Reload the page.</td></tr>';});
 </script>
 </body>
