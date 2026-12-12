@@ -34,7 +34,7 @@ SOURCES = {
     "rubric": {
         "label": "The Learnability fit model — service overlap + target communities (supplied by the user, Dec 2026)",
         "url": "https://thelearnability.com/our-services/",
-        "note": "Blended lead score: network/reach (how lucrative to land) + pain points (why they'd want us) + readiness − penalties. Weights supplied by the user, Dec 2026.",
+        "note": "Lead score: network + relevance to our services + readiness − penalties. Only hand-checked signals are scored.",
     },
 }
 
@@ -43,32 +43,33 @@ SOURCES = {
 # (bio + "Qualifications, training and certificates" + notes + rate).
 # ---------------------------------------------------------------------------
 PATTERNS = {
-    # --- the five service-fit traits (the /5 score): needs The Learnability serves ---
-    "school": r"\b((?<!adult )child(ren)?|(?<!adult )kids?|youth|teen(ager)?s?|adolescen\w*|students?|school[- ]age\w*|pediatric\w*|minors?|transition[- ]age|TAY|K-12|elementary|middle school|high school|early start|young (children|people))\b",
-    "academics": r"\b(tutor\w*|academic\w*|homework|curricul\w*|maths?|mathematics|algebra|geometry|calculus|arithmetic|numeracy|dyscalculia|STEM|literacy|phonics|study skills|grade[- ]level|subjects?|test[- ]?prep\w*|\bSAT\b|\bACT\b|college prep\w*|learning (loss|support|coach\w*))\b",
+    # --- what they work on (each one is shown with the quote that matched) ---
+    # "school" hits written about the facilitator's OWN child ("mom of a teen")
+    # are skipped in build.py — see PERSONAL_CONTEXT.
+    "school": r"\b((?<!adult )child(ren)?(?!'s services|’s services| development| care)|(?<!adult )kids?|youth|teen(ager)?s?|adolescen\w*|(?<!university )(?<!college )students?|school[- ]age\w*|pediatric\w*|minors?|transition[- ]age|K-12|elementary|middle school|high school|early start|young (children|people))\b",
+    # SAT / ACT must be upper-case, so "Lanterman Act" and "sat" no longer count.
+    "academics": r"\b(tutor\w*|academic (support|skills?|goals?|success|needs?|progress|coach\w*|instruction)|homework|maths?|mathematics|algebra|geometry|calculus|arithmetic|numeracy|dyscalculia|(?<!financial )literacy|phonics|study skills|grade[- ]level|test[- ]?prep\w*|(?-i:SAT|ACT) prep\w*|college prep\w*|learning (loss|support|coach\w*))\b",
     "nonverbal": r"\b(non[- ]?verbal|non[- ]?speaking|minimally verbal|pre[- ]?verbal|AAC|augmentative( and alternative)? communication|PECS|speech[- ]?generating|communication device|picture exchange|apraxia|selective\s+mut\w*)\b",
-    "behavioral": r"\b(behavior\w*|behaviour\w*|\bABA\b|applied behavior\w*|BCBA|\bRBT\b|board certified behavior|social skills?|challenging behavior\w*|positive behavior\w*|self[- ]?regulation|emotional regulation|co[- ]?regulation|de[- ]?escalat\w*|replacement behavior\w*|functional behavior\w*|coping skills?|social[- ]emotional|\bSEL\b)\b",
-    "edu": r"\b(IEPs?|individuali[sz]ed education\w*|special(ized)? ed(ucation)?|SPED|autis\w*|\bASD\b|\b504\b|\bIDEA\b|educators?|teach(er|ers|ing)|school psycholog\w*|learning (disabilit\w*|differences?)|dyslexi\w*|ADHD|BCBA|RBT|paraeducator|paraprofessional|(my|our) (son|daughter|child|children|kids?|grandson|granddaughter)|parent of|mother of|father of|mom of|dad of)\b",
+    "behavioral": r"\b(behavior\w*|behaviour\w*|(?-i:ABA)\b|applied behavior\w*|BCBA|(?-i:RBT)\b|social skills?|self[- ]?regulation|emotional regulation|co[- ]?regulation|de[- ]?escalat\w*|coping skills?|social[- ]emotional)\b",
+    # Professional special-ed experience only (no longer "autism" or "parent of").
+    "edu": r"\b(IEPs?|individuali[sz]ed education\w*|special(ized)? ed(ucation)?|SPED|\b504 plans?|educators?|teach(er|ers|ing)|school psycholog\w*|learning (disabilit\w*|differences?)|dyslexi\w*|ADHD|paraeducator|paraprofessional)\b",
 
-    # --- operational / readiness signals (shown, used in tiering, not in the /5) ---
-    "virtual": r"\b(virtual(ly)?|zoom|remote(ly)?|online|telehealth|video (calls?|conferenc\w*|meetings?)|hybrid|google meet)\b",
-    "capacity": r"\b(accepting (new )?(clients|families|participants|consumers)|taking (on )?new|now (accepting|enrolling)|currently accepting|openings? (for|available)|(host|hold|lead|run|offer|present)\w* (free |monthly |regular )?(orientations?|trainings?|info(rmation(al)?)? sessions?)|workshops?|webinars?|support groups?|grupos? de apoyo)\b",
-    "full": r"\b(wait ?list\w*|waiting list|not (currently )?(accepting|taking)|full caseload|at capacity|no (new )?openings)\b",
+    # --- status ---
+    "virtual": r"\b(virtual(ly)?|zoom|telehealth|video (calls?|conferenc\w*|meetings?)|google meet|(meetings?|sessions?|services?|consultations?) (are |is )?(held |available )?(online|remote(ly)?)|online (meetings?|sessions?|consult\w*))\b",
+    "accepting": r"\b(accepting (new )?(clients|families|participants|consumers)|taking (on )?new|now (accepting|enrolling)|currently accepting|openings? (for|available)|available to take (on )?)\b",
+    # First-person only: "waitlists for other IFs" no longer counts.
+    "full": r"\b(not (currently )?(accepting|taking)|(currently )?not (accepting|taking)|(has|have) a wait(ing)? ?list|join (the|our) wait(ing)? ?list|full caseload|at capacity|no (new )?openings)\b",
     "adult": r"\b(adults?|seniors?|older adults|aging|elderly)\b",
     "codes": r"\b(099|340|ongoing (independent )?facilitation|spending plans?|pre-?enrollment|transition (into|to|support)\w*)\b",
 
-    # --- NETWORK / REACH signals (how lucrative to land — a big referral network) ---
-    # Programs they RUN (a built-in audience), not trainings they merely attended.
-    "groups": r"\b(workshops?|webinars?|support groups?|grupos? de apoyo|seminars?|boot\s?camps?|cohorts?|parent (nights?|caf[eé]s?|groups?)|(host|hold|lead|run|offer|present|facilitat(e|es|ed|ing)|teach|provid\w*|conduct)s?\s+(free |monthly |weekly |regular )?(trainings?|orientations?|classes|info(rmation(al)?)? sessions?))\b",
-    "accepting": r"\b(accepting (new )?(clients|families|participants|consumers)|taking (on )?new|now (accepting|enrolling)|currently accepting|openings? (for|available)|available to take (on )?)\b",
-    "org": r"\b(non[- ]?profit|501\s?\(?c\)?\s?\(?3\)?|organization|our (team|staff|organization|agency|practice)|we are|we're a|our mission|founder|co[- ]?founder|executive director|\bnetwork\b|coalition|association|\bagency\b|collective|\bLLC\b|\bInc\b|\.org\b|and associates|&\s?associates)\b",
-    "statewide": r"\b(statewide|all (21|twenty[- ]one) regional centers?|throughout california|across california|anywhere in california|serv\w* .{0,20}\bcounties\b|every regional center)\b",
-
-    # --- PAIN signals (why they'd want us — an angle for outreach) ---
-    "navigate": r"\b(navigat\w*|overwhelm\w*|confus\w*|complex|complicated|maze|daunting|frustrat\w*|lost in|don'?t know where|where to (start|turn|begin)|red tape|fall(ing)? through the cracks|stressf\w*)\b",
-    "struggle": r"\b(strugg\w*|falling behind|behind in (school|reading|math|class)|learning loss|catch(ing)? up|below grade|gaps? in (learning|skills|education)|not meeting .{0,15}(iep|academic) goals|regress\w*|academic\w* (challeng|strugg|need|gap))\b",
-    "transition": r"\b(transition[- ]age|transition (to|into) adult\w*|high[- ]school|college[- ]bound|college prep\w*|post[- ]secondary|young adults?|age(s)? 14|14[- ]22|life skills|independent living)\b",
+    # --- network ---
+    # Programs they RUN: a hosting verb must sit right before the programme word.
+    "groups": r"\b((host|hold|lead|led|run|offer|present|co-?lead|provid|conduct|deliver)(s|ed|ing|es)?\s+(\S+\s+){0,3}?(workshops?|webinars?|support groups?|grupos? de apoyo|trainings? (to|for)|seminars?|parent (groups?|classes))|presented at (\S+\s+){0,2}support groups?|support group facilitat\w*|workshop facilitator|available for (presentations?|workshops?|trainings?))",
 }
+
+# A "school" match is ignored when these words come just before it in the same
+# sentence — it is about the facilitator's own family, not who they serve.
+PERSONAL_CONTEXT = r"\b(my|our|her|his|own|mi|mis|mother|mom|father|dad|madre|padre|parents?|grandparent|grandmother|raising|sibling|sister|brother)\b[^.!?]{0,60}$"
 
 # Directory "Services Provided" ticks that count as actively building/updating
 # spending plans (the closest public proxy for Service Codes 099 / 340).
@@ -78,7 +79,7 @@ PCP_TICK = "Person Centered Plan (PCP) Development"
 # The five service-fit traits, one point each (max fit score = 5).
 TRAITS = [
     ("school", "Serves school-age kids",
-     "Bio mentions children, youth, teens, students, school age, K-12 or transition-age."),
+     "Bio says they work with children, youth, teens or students (their own child doesn't count)."),
     ("academics", "Academic / subject tutoring",
      "Bio mentions tutoring, academics, homework, math, STEM, literacy, study skills or test prep — "
      "the subjects The Learnability teaches (not just English)."),
@@ -87,7 +88,7 @@ TRAITS = [
     ("behavioral", "Behavioral & social-skills support",
      "Bio mentions behavior support, ABA, BCBA/RBT, social skills, self-regulation or social-emotional work."),
     ("edu", "Special-ed / IEP background",
-     "Bio mentions IEPs, special education, autism, teaching, ADHD/dyslexia, or being the parent of a child with a disability."),
+     "Bio mentions IEPs, special education, teaching, ADHD or dyslexia (professional experience, not being a parent)."),
 ]
 
 # ---------------------------------------------------------------------------
@@ -120,115 +121,77 @@ COMMUNITY_LABEL = {
 }
 
 # ---------------------------------------------------------------------------
-# LEAD SCORE — one editable weight per factor, grouped.  The tier blends
-# "how lucrative to land" (network/reach) with "why they'd want us" (pain),
-# plus a little engagement-readiness, minus penalties.  Every weight is here
-# in plain text so it can be tuned; nothing is hidden in the scorer.
+# LEAD SCORE — one editable weight per factor.
+# Dec 2026 thinning: only signals that are either a directory FIELD or a
+# phrase that held up when sampled by hand are scored.  Removed as unreliable:
+# "organisation/team" guessed from LLC/Inc, "solo operator", "overwhelmed
+# families" (the word "navigate"), "names academic struggle", "statewide
+# claim", "detailed profile", "multilingual", "behavioral/special-ed needs"
+# catch-all, and "needs an academic partner" (an inference from silence).
 # ---------------------------------------------------------------------------
 THIN_PROFILE_CHARS = 60       # bio + qualifications shorter than this = thin / outdated
-DETAILED_PROFILE_CHARS = 600  # longer than this = a serious, marketing-minded profile
 RECENT_TRAINED_YEAR = 2024    # trained/registered this year or later = freshly active
-RC_STATEWIDE = 9              # serving this many of the 21 regional centers = near-statewide reach
-RC_REGIONAL = 3               # this many = regional reach
+RC_STATEWIDE = 9              # ticked this many of the 21 regional centers
+RC_REGIONAL = 3
+ORG_LARGE = 5                 # this many facilitators listed under one organisation
 
 WEIGHTS = {
-    # --- Network / reach: how lucrative the partner is to land ---
-    "rc_statewide":   3,   # serves RC_STATEWIDE+ regional centers
-    "rc_regional":    2,   # serves RC_REGIONAL..RC_STATEWIDE-1
-    "rc_multi":       1,   # serves 2
-    "groups":         3,   # runs workshops / webinars / support groups (one-to-many audience)
-    "org_team":       2,   # organisation / nonprofit / team / network, not a lone name
+    # --- Network: how many families one relationship can reach ---
+    "org_large":      3,   # 5+ facilitators listed under the same organisation
+    "org_small":      2,   # 2-4
+    "groups":         3,   # runs workshops / support groups (quote shown)
+    "rc_statewide":   2,   # ticked 9+ regional centers (self-declared)
+    "rc_regional":    1,   # ticked 3-8
     "website":        1,
     "social":         1,
-    "multi_listing":  1,   # listed 2+ times in the directory (actively marketing)
-    "multilingual":   1,   # supports 2+ languages (broader reach)
-    "statewide":      1,   # bio claims statewide / all-RC coverage
-    # --- Pain: why they'd want The Learnability ---
-    "gap_tutoring":   3,   # serves school-age kids but doesn't tutor -> we fill the academic gap
-    "overwhelmed":    2,   # serves families navigating an overwhelming/confusing system
-    "overloaded":     2,   # waitlisted / at capacity -> stretched, we take academic load off
-    "solo":           1,   # lone operator, limited bandwidth
-    "transition":     1,   # transition-age / high-school youth (academic + independence need)
-    "support_needs":  1,   # behavioral / special-ed / nonverbal needs we can support learning around
-    "struggle":       2,   # explicitly names academic struggle / learning loss
-    # --- Engagement readiness (old factors, down-weighted) ---
-    "virtual":          2, # works online — matches our delivery
-    "recent":           1, # freshly active (trained 2024+)
-    "accepting":        1, # explicitly accepting new clients
-    "detailed":         1, # serious, marketing-minded profile
-    "target_community": 1, # kept, but no longer dominating (was +8)
+    "multi_listing":  1,   # listed 2+ times in the directory
+    # --- Relevance: overlap with what The Learnability does ---
+    "school":         3,   # says they serve children / teens / students
+    "academics":      2,   # mentions tutoring, math, literacy, academics
+    "edu":            1,   # special-ed / IEP / teaching experience
+    "behavioral":     1,   # behaviour support, ABA, social skills
+    "nonverbal":      1,   # nonspeaking clients, AAC
+    # --- Readiness ---
+    "virtual":          1,
+    "recent":           1,
+    "accepting":        1,
+    "target_community": 1, # from the directory's language field
     # --- Penalties ---
-    "thin":          -4,   # near-empty / outdated profile
-    "adult_only":    -3,   # adults/seniors only — few school-age families to refer
+    "thin":          -4,
+    "adult_only":    -3,
 }
 
-# Factor metadata for the app: group, label, and a one-line explanation.
 FACTORS = [
     # key, group, label, explanation
-    ("rc_reach",      "network", "Regional-center reach",         "How many of California's 21 Regional Centers they serve — their geographic footprint."),
-    ("groups",        "network", "Runs group programs",           "Hosts workshops, webinars or support groups — a built-in audience of families."),
-    ("org_team",      "network", "Organisation / team",           "Presents as an org, nonprofit or team, not a lone facilitator."),
-    ("website",       "network", "Own website",                   "Links their own website — actively marketing."),
-    ("social",        "network", "Social presence",               "Links their own social accounts."),
-    ("multi_listing", "network", "Multiple directory listings",   "Listed themselves 2+ times — actively promoting."),
-    ("multilingual",  "network", "Multilingual",                  "Supports 2+ languages — reaches broader communities."),
-    ("statewide",     "network", "Claims statewide coverage",     "Bio says they work across California / all regional centers."),
-    ("gap_tutoring",  "pain",    "Needs an academic partner",     "Serves school-age kids but isn't a tutor — their families need the help we provide."),
-    ("overwhelmed",   "pain",    "Families navigating an overwhelming system", "Describes helping families through a confusing/overwhelming system — a concrete thing we offload."),
-    ("overloaded",    "pain",    "Stretched / waitlisted",        "At capacity or waitlisted — partnering lets them offer families more without more of their time."),
-    ("solo",          "pain",    "Solo operator",                 "Works alone — limited bandwidth to support every family's academics."),
-    ("transition",    "pain",    "Transition-age / high-school youth", "Serves older youth who need academic and independence support."),
-    ("support_needs", "pain",    "Behavioral / special-ed needs", "Serves clients with behavioral or learning needs we can tutor around."),
-    ("struggle",      "pain",    "Names academic struggle",       "Explicitly mentions learning loss, falling behind or unmet academic goals."),
-    ("virtual",       "ready",   "Works virtually",               "Mentions virtual/online — matches our online delivery."),
-    ("recent",        "ready",   "Freshly active",                "Registered as an IF in 2024+ — likely still building a client base."),
-    ("accepting",     "ready",   "Accepting new clients",         "Says they're taking new clients right now."),
-    ("detailed",      "ready",   "Detailed profile",              "A long, marketing-minded profile — a serious operator."),
-    ("target_community", "ready", "Target community",             "Serves a community we've historically won referrals in (kept as a minor plus)."),
-    ("thin",          "penalty", "Thin / outdated profile",       "Almost no bio — little to go on; likely inactive."),
-    ("adult_only",    "penalty", "Adults/seniors only",           "Mentions adults/seniors and never children — few school-age families to refer."),
+    ("org_size",      "network", "Multi-facilitator organisation", "Several facilitators in this directory share this organisation (same email domain or business name) — one relationship reaches all of them."),
+    ("groups",        "network", "Runs group programs",           "Says they host workshops, trainings or support groups — a built-in audience of families."),
+    ("rc_reach",      "network", "Regional centers ticked",       "How many of the 21 Regional Centers they ticked on their profile. Self-declared, so it counts for less."),
+    ("website",       "network", "Own website",                   "Links their own website."),
+    ("social",        "network", "Social accounts",               "Links their own social accounts."),
+    ("multi_listing", "network", "Multiple directory listings",   "Listed themselves 2+ times."),
+    ("school",        "fit",     "Serves school-age kids",        "Says they work with children, teens or students (mentions of their own child are ignored)."),
+    ("academics",     "fit",     "Mentions academics / tutoring", "Mentions tutoring, math, literacy, study skills or test prep."),
+    ("edu",           "fit",     "Special-ed / IEP experience",   "Mentions IEPs, special education, teaching, ADHD or dyslexia."),
+    ("behavioral",    "fit",     "Behavior & social skills",      "Mentions behavior support, ABA, BCBA/RBT, social skills or self-regulation."),
+    ("nonverbal",     "fit",     "Nonverbal / AAC",               "Mentions nonspeaking clients, AAC, PECS or communication devices."),
+    ("virtual",       "ready",   "Works virtually",               "Says they meet by video / online."),
+    ("recent",        "ready",   "Recently trained",              "Directory training date is 2024 or later."),
+    ("accepting",     "ready",   "Accepting new clients",         "Says they're taking new clients."),
+    ("target_community", "ready", "Target-community language",    "Lists a language for a community we've won referrals in."),
+    ("thin",          "penalty", "Thin / outdated profile",       "Almost no bio — little to go on."),
+    ("adult_only",    "penalty", "Adults/seniors only",           "Mentions adults/seniors and never children."),
 ]
-GROUP_LABEL = {"network": "Network & reach (how lucrative to land)",
-               "pain": "Pain points (why they'd want us)",
-               "ready": "Engagement readiness",
+GROUP_LABEL = {"network": "Network (how many families one relationship reaches)",
+               "fit": "Relevance to our services",
+               "ready": "Readiness",
                "penalty": "Penalties"}
 
-# Tier cut-offs on the blended lead score (tuned to the current directory:
-# Hot ~ top 16%, a workable shortlist). Scores currently run about -6..21.
-TIER_CUTOFFS = {"Hot": 12, "Warm": 8}   # Hot >= 12, Warm 8-11, Cold < 8
+TIER_CUTOFFS = {"Hot": 8, "Warm": 5}   # Hot >= 8 (top ~8%), Warm 5-7, Cold < 5
 
 NEXT_ACTION = {
-    "Hot": "Send the 1-page vendor sheet now and offer a 10-minute intro call or a free-trial link for one of their families.",
-    "Warm": "Add to a monthly value check-in; share a Learnability Parent Guide article they can pass on to parents.",
-    "Cold": "Deprioritise or archive; revisit only if their profile changes.",
-}
-
-# ---------------------------------------------------------------------------
-# "Why now" — recent, real, CITED developments that make the pitch timely.
-# These are market-level (statewide, or by county); the directory has no
-# per-facilitator news. Each is a starting point to verify before sending,
-# not a claim about a specific person. Dates/figures as of the source.
-# ---------------------------------------------------------------------------
-WHY_NOW = {
-    "statewide": [
-        {"id": "esser",
-         "when": "school-age",
-         "text": "Federal pandemic relief (ESSER) that paid for a lot of school tutoring had to be committed by Sept 30, 2024, and many California districts have cut tutoring since — so families are looking for academic support elsewhere.",
-         "source": "https://www.edweek.org/policy-politics/esser-is-ending-which-investments-accomplished-the-most/2024/09", "date": "2024"},
-        {"id": "sped",
-         "when": "always",
-         "text": "California's special-education caseloads keep climbing (15% of students in 2024-25, up from 13% in 2018-19) while districts face budget gaps and special-ed staffing shortages — students are getting less 1:1 academic help at school.",
-         "source": "https://edsource.org/2026/california-special-education-funding-crisis/764597", "date": "2026"},
-        {"id": "sdp",
-         "when": "always",
-         "text": "SDP enrollment is growing fast (7,459 statewide as of July 2025, up from ~6,100 in January 2025) and a March 2026 DDS directive is pushing to enroll more — a growing pool of families with budgets that can fund tutoring.",
-         "source": "https://www.dds.ca.gov/services/self-determination-program/", "date": "2025-2026"},
-    ],
-    "county": {
-        "Fresno": {
-            "text": "Fresno Unified opened the 2026 school year with a $23M budget gap and layoff notices hitting student-support roles — widening the gap families need to fill privately.",
-            "source": "https://edsource.org/2026/fresno-unified-starts-the-school-year-with-a-23-million-budget-gap/764136", "date": "2026"},
-    },
+    "Hot": "Reach out first. Use the talking points on this page; lead with the network fact.",
+    "Warm": "Second wave, once the Hot list has been worked.",
+    "Cold": "Deprioritise; revisit only if their profile changes.",
 }
 
 # ---------------------------------------------------------------------------

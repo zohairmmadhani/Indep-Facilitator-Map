@@ -1,44 +1,39 @@
 {
- "built": "2026-12-11",
+ "built": "2026-12-12",
  "fetched": "2026-12-11",
  "directory_total": 534,
  "count": 429,
  "raw_listings": 534,
  "tiers": {
-  "Hot": 46,
-  "Warm": 168,
-  "Cold": 215
+  "Hot": 34,
+  "Warm": 107,
+  "Cold": 288
  },
  "trait_counts": {
-  "school": 156,
-  "academics": 35,
+  "school": 110,
+  "academics": 6,
   "nonverbal": 8,
-  "behavioral": 80,
-  "edu": 239
+  "behavioral": 77,
+  "edu": 124
  },
  "factor_counts": {
-  "rc_reach": 273,
-  "groups": 20,
-  "org_team": 220,
+  "org_size": 55,
+  "groups": 11,
+  "rc_reach": 233,
   "website": 48,
   "social": 96,
   "multi_listing": 77,
-  "multilingual": 190,
-  "statewide": 21,
-  "gap_tutoring": 131,
-  "overwhelmed": 137,
-  "overloaded": 8,
-  "solo": 209,
-  "transition": 36,
-  "support_needs": 267,
-  "struggle": 6,
-  "virtual": 16,
+  "school": 110,
+  "academics": 6,
+  "edu": 124,
+  "behavioral": 77,
+  "nonverbal": 8,
+  "virtual": 14,
   "recent": 85,
   "accepting": 3,
-  "detailed": 266,
   "target_community": 157,
   "thin": 9,
-  "adult_only": 39
+  "adult_only": 46
  },
  "community_counts": {
   "hispanic": 133,
@@ -59,72 +54,67 @@
   "vietnamese"
  ],
  "weights": {
-  "rc_statewide": 3,
-  "rc_regional": 2,
-  "rc_multi": 1,
+  "org_large": 3,
+  "org_small": 2,
   "groups": 3,
-  "org_team": 2,
+  "rc_statewide": 2,
+  "rc_regional": 1,
   "website": 1,
   "social": 1,
   "multi_listing": 1,
-  "multilingual": 1,
-  "statewide": 1,
-  "gap_tutoring": 3,
-  "overwhelmed": 2,
-  "overloaded": 2,
-  "solo": 1,
-  "transition": 1,
-  "support_needs": 1,
-  "struggle": 2,
-  "virtual": 2,
+  "school": 3,
+  "academics": 2,
+  "edu": 1,
+  "behavioral": 1,
+  "nonverbal": 1,
+  "virtual": 1,
   "recent": 1,
   "accepting": 1,
-  "detailed": 1,
   "target_community": 1,
   "thin": -4,
   "adult_only": -3
  },
  "tier_cutoffs": {
-  "Hot": 12,
-  "Warm": 8
+  "Hot": 8,
+  "Warm": 5
  },
  "factors": [
   {
-   "k": "rc_reach",
+   "k": "org_size",
    "group": "network",
-   "label": "Regional-center reach",
-   "rule": "How many of California's 21 Regional Centers they serve — their geographic footprint.",
+   "label": "Multi-facilitator organisation",
+   "rule": "Several facilitators in this directory share this organisation (same email domain or business name) — one relationship reaches all of them.",
    "w": 0,
-   "wlabel": "+1 to +3"
+   "wlabel": "+2 or +3"
   },
   {
    "k": "groups",
    "group": "network",
    "label": "Runs group programs",
-   "rule": "Hosts workshops, webinars or support groups — a built-in audience of families.",
+   "rule": "Says they host workshops, trainings or support groups — a built-in audience of families.",
    "w": 3,
    "wlabel": "+3"
   },
   {
-   "k": "org_team",
+   "k": "rc_reach",
    "group": "network",
-   "label": "Organisation / team",
-   "rule": "Presents as an org, nonprofit or team, not a lone facilitator.",
-   "w": 2,
-   "wlabel": "+2"
+   "label": "Regional centers ticked",
+   "rule": "How many of the 21 Regional Centers they ticked on their profile. Self-declared, so it counts for less.",
+   "w": 0,
+   "wlabel": "+1 or +2"
   },
   {
    "k": "website",
    "group": "network",
    "label": "Own website",
-   "rule": "Links their own website — actively marketing.",
+   "rule": "Links their own website.",
    "w": 1,
    "wlabel": "+1"
   },
   {
    "k": "social",
    "group": "network",
-   "label": "Social presence",
+   "label": "Social accounts",
    "rule": "Links their own social accounts.",
    "w": 1,
    "wlabel": "+1"
@@ -133,95 +123,63 @@
    "k": "multi_listing",
    "group": "network",
    "label": "Multiple directory listings",
-   "rule": "Listed themselves 2+ times — actively promoting.",
+   "rule": "Listed themselves 2+ times.",
    "w": 1,
    "wlabel": "+1"
   },
   {
-   "k": "multilingual",
-   "group": "network",
-   "label": "Multilingual",
-   "rule": "Supports 2+ languages — reaches broader communities.",
-   "w": 1,
-   "wlabel": "+1"
-  },
-  {
-   "k": "statewide",
-   "group": "network",
-   "label": "Claims statewide coverage",
-   "rule": "Bio says they work across California / all regional centers.",
-   "w": 1,
-   "wlabel": "+1"
-  },
-  {
-   "k": "gap_tutoring",
-   "group": "pain",
-   "label": "Needs an academic partner",
-   "rule": "Serves school-age kids but isn't a tutor — their families need the help we provide.",
+   "k": "school",
+   "group": "fit",
+   "label": "Serves school-age kids",
+   "rule": "Says they work with children, teens or students (mentions of their own child are ignored).",
    "w": 3,
    "wlabel": "+3"
   },
   {
-   "k": "overwhelmed",
-   "group": "pain",
-   "label": "Families navigating an overwhelming system",
-   "rule": "Describes helping families through a confusing/overwhelming system — a concrete thing we offload.",
+   "k": "academics",
+   "group": "fit",
+   "label": "Mentions academics / tutoring",
+   "rule": "Mentions tutoring, math, literacy, study skills or test prep.",
    "w": 2,
    "wlabel": "+2"
   },
   {
-   "k": "overloaded",
-   "group": "pain",
-   "label": "Stretched / waitlisted",
-   "rule": "At capacity or waitlisted — partnering lets them offer families more without more of their time.",
-   "w": 2,
-   "wlabel": "+2"
-  },
-  {
-   "k": "solo",
-   "group": "pain",
-   "label": "Solo operator",
-   "rule": "Works alone — limited bandwidth to support every family's academics.",
+   "k": "edu",
+   "group": "fit",
+   "label": "Special-ed / IEP experience",
+   "rule": "Mentions IEPs, special education, teaching, ADHD or dyslexia.",
    "w": 1,
    "wlabel": "+1"
   },
   {
-   "k": "transition",
-   "group": "pain",
-   "label": "Transition-age / high-school youth",
-   "rule": "Serves older youth who need academic and independence support.",
+   "k": "behavioral",
+   "group": "fit",
+   "label": "Behavior & social skills",
+   "rule": "Mentions behavior support, ABA, BCBA/RBT, social skills or self-regulation.",
    "w": 1,
    "wlabel": "+1"
   },
   {
-   "k": "support_needs",
-   "group": "pain",
-   "label": "Behavioral / special-ed needs",
-   "rule": "Serves clients with behavioral or learning needs we can tutor around.",
+   "k": "nonverbal",
+   "group": "fit",
+   "label": "Nonverbal / AAC",
+   "rule": "Mentions nonspeaking clients, AAC, PECS or communication devices.",
    "w": 1,
    "wlabel": "+1"
-  },
-  {
-   "k": "struggle",
-   "group": "pain",
-   "label": "Names academic struggle",
-   "rule": "Explicitly mentions learning loss, falling behind or unmet academic goals.",
-   "w": 2,
-   "wlabel": "+2"
   },
   {
    "k": "virtual",
    "group": "ready",
    "label": "Works virtually",
-   "rule": "Mentions virtual/online — matches our online delivery.",
-   "w": 2,
-   "wlabel": "+2"
+   "rule": "Says they meet by video / online.",
+   "w": 1,
+   "wlabel": "+1"
   },
   {
    "k": "recent",
    "group": "ready",
-   "label": "Freshly active",
-   "rule": "Registered as an IF in 2024+ — likely still building a client base.",
+   "label": "Recently trained",
+   "rule": "Directory training date is 2024 or later.",
    "w": 1,
    "wlabel": "+1"
   },
@@ -229,23 +187,15 @@
    "k": "accepting",
    "group": "ready",
    "label": "Accepting new clients",
-   "rule": "Says they're taking new clients right now.",
-   "w": 1,
-   "wlabel": "+1"
-  },
-  {
-   "k": "detailed",
-   "group": "ready",
-   "label": "Detailed profile",
-   "rule": "A long, marketing-minded profile — a serious operator.",
+   "rule": "Says they're taking new clients.",
    "w": 1,
    "wlabel": "+1"
   },
   {
    "k": "target_community",
    "group": "ready",
-   "label": "Target community",
-   "rule": "Serves a community we've historically won referrals in (kept as a minor plus).",
+   "label": "Target-community language",
+   "rule": "Lists a language for a community we've won referrals in.",
    "w": 1,
    "wlabel": "+1"
   },
@@ -253,7 +203,7 @@
    "k": "thin",
    "group": "penalty",
    "label": "Thin / outdated profile",
-   "rule": "Almost no bio — little to go on; likely inactive.",
+   "rule": "Almost no bio — little to go on.",
    "w": -4,
    "wlabel": "-4"
   },
@@ -261,19 +211,19 @@
    "k": "adult_only",
    "group": "penalty",
    "label": "Adults/seniors only",
-   "rule": "Mentions adults/seniors and never children — few school-age families to refer.",
+   "rule": "Mentions adults/seniors and never children.",
    "w": -3,
    "wlabel": "-3"
   }
  ],
  "group_label": {
-  "network": "Network & reach (how lucrative to land)",
-  "pain": "Pain points (why they'd want us)",
-  "ready": "Engagement readiness",
+  "network": "Network (how many families one relationship reaches)",
+  "fit": "Relevance to our services",
+  "ready": "Readiness",
   "penalty": "Penalties"
  },
- "max_score": 18,
- "min_score": -6,
+ "max_score": 11,
+ "min_score": -7,
  "located": {
   "zip": 333,
   "rc_guess": 87,
@@ -281,131 +231,131 @@
   "none": 7
  },
  "by_rc": {
-  "Alta California": {
-   "total": 88,
-   "Hot": 8,
-   "Warm": 42,
-   "Cold": 38
-  },
   "Central Valley": {
    "total": 77,
-   "Hot": 11,
-   "Warm": 32,
-   "Cold": 34
+   "Hot": 7,
+   "Warm": 25,
+   "Cold": 45
   },
   "East Bay": {
    "total": 102,
-   "Hot": 15,
-   "Warm": 50,
-   "Cold": 37
+   "Hot": 9,
+   "Warm": 33,
+   "Cold": 60
   },
   "Eastern LA": {
    "total": 136,
-   "Hot": 23,
-   "Warm": 75,
-   "Cold": 38
+   "Hot": 16,
+   "Warm": 55,
+   "Cold": 65
   },
   "Frank Lanterman": {
    "total": 124,
-   "Hot": 18,
-   "Warm": 69,
-   "Cold": 37
-  },
-  "Golden Gate": {
-   "total": 80,
-   "Hot": 13,
-   "Warm": 37,
-   "Cold": 30
-  },
-  "Harbor": {
-   "total": 123,
-   "Hot": 19,
-   "Warm": 71,
-   "Cold": 33
-  },
-  "Kern": {
-   "total": 72,
-   "Hot": 12,
-   "Warm": 35,
-   "Cold": 25
-  },
-  "North Bay": {
-   "total": 74,
-   "Hot": 14,
-   "Warm": 32,
-   "Cold": 28
+   "Hot": 15,
+   "Warm": 51,
+   "Cold": 58
   },
   "North LA County": {
    "total": 132,
-   "Hot": 21,
-   "Warm": 68,
-   "Cold": 43
+   "Hot": 12,
+   "Warm": 57,
+   "Cold": 63
   },
-  "Orange County": {
-   "total": 162,
-   "Hot": 26,
-   "Warm": 79,
+  "Redwood Coast": {
+   "total": 49,
+   "Hot": 6,
+   "Warm": 16,
+   "Cold": 27
+  },
+  "San Diego": {
+   "total": 116,
+   "Hot": 14,
+   "Warm": 45,
    "Cold": 57
+  },
+  "San Gabriel/Pomona": {
+   "total": 136,
+   "Hot": 14,
+   "Warm": 51,
+   "Cold": 71
+  },
+  "Valley Mountain": {
+   "total": 50,
+   "Hot": 7,
+   "Warm": 18,
+   "Cold": 25
+  },
+  "Inland": {
+   "total": 144,
+   "Hot": 15,
+   "Warm": 45,
+   "Cold": 84
   },
   "South Central LA": {
    "total": 109,
-   "Hot": 18,
-   "Warm": 59,
-   "Cold": 32
+   "Hot": 11,
+   "Warm": 42,
+   "Cold": 56
   },
-  "Tri Counties": {
-   "total": 74,
-   "Hot": 14,
-   "Warm": 43,
-   "Cold": 17
+  "Harbor": {
+   "total": 123,
+   "Hot": 16,
+   "Warm": 52,
+   "Cold": 55
+  },
+  "Orange County": {
+   "total": 162,
+   "Hot": 13,
+   "Warm": 63,
+   "Cold": 86
+  },
+  "San Andreas": {
+   "total": 77,
+   "Hot": 6,
+   "Warm": 26,
+   "Cold": 45
   },
   "Westside": {
    "total": 125,
    "Hot": 15,
-   "Warm": 68,
-   "Cold": 42
+   "Warm": 45,
+   "Cold": 65
   },
-  "Inland": {
-   "total": 144,
-   "Hot": 20,
-   "Warm": 71,
-   "Cold": 53
-  },
-  "San Gabriel/Pomona": {
-   "total": 136,
-   "Hot": 23,
-   "Warm": 65,
-   "Cold": 48
-  },
-  "San Diego": {
-   "total": 116,
-   "Hot": 20,
-   "Warm": 63,
-   "Cold": 33
-  },
-  "Valley Mountain": {
-   "total": 50,
-   "Hot": 10,
-   "Warm": 26,
-   "Cold": 14
-  },
-  "Redwood Coast": {
-   "total": 49,
-   "Hot": 8,
+  "Alta California": {
+   "total": 88,
+   "Hot": 6,
    "Warm": 23,
-   "Cold": 18
-  },
-  "San Andreas": {
-   "total": 77,
-   "Hot": 9,
-   "Warm": 40,
-   "Cold": 28
+   "Cold": 59
   },
   "Far Northern": {
    "total": 49,
-   "Hot": 5,
-   "Warm": 23,
-   "Cold": 21
+   "Hot": 7,
+   "Warm": 17,
+   "Cold": 25
+  },
+  "Golden Gate": {
+   "total": 80,
+   "Hot": 8,
+   "Warm": 26,
+   "Cold": 46
+  },
+  "Kern": {
+   "total": 72,
+   "Hot": 7,
+   "Warm": 34,
+   "Cold": 31
+  },
+  "North Bay": {
+   "total": 74,
+   "Hot": 8,
+   "Warm": 27,
+   "Cold": 39
+  },
+  "Tri Counties": {
+   "total": 74,
+   "Hot": 11,
+   "Warm": 34,
+   "Cold": 29
   }
  },
  "regional_centers": {
@@ -540,7 +490,7 @@
   {
    "k": "school",
    "label": "Serves school-age kids",
-   "rule": "Bio mentions children, youth, teens, students, school age, K-12 or transition-age."
+   "rule": "Bio says they work with children, youth, teens or students (their own child doesn't count)."
   },
   {
    "k": "academics",
@@ -560,13 +510,13 @@
   {
    "k": "edu",
    "label": "Special-ed / IEP background",
-   "rule": "Bio mentions IEPs, special education, autism, teaching, ADHD/dyslexia, or being the parent of a child with a disability."
+   "rule": "Bio mentions IEPs, special education, teaching, ADHD or dyslexia (professional experience, not being a parent)."
   }
  ],
  "next_action": {
-  "Hot": "Send the 1-page vendor sheet now and offer a 10-minute intro call or a free-trial link for one of their families.",
-  "Warm": "Add to a monthly value check-in; share a Learnability Parent Guide article they can pass on to parents.",
-  "Cold": "Deprioritise or archive; revisit only if their profile changes."
+  "Hot": "Reach out first. Use the talking points on this page; lead with the network fact.",
+  "Warm": "Second wave, once the Hot list has been worked.",
+  "Cold": "Deprioritise; revisit only if their profile changes."
  },
  "sources": {
   "sdp_network": {
@@ -587,31 +537,8 @@
   "rubric": {
    "label": "The Learnability fit model — service overlap + target communities (supplied by the user, Dec 2026)",
    "url": "https://thelearnability.com/our-services/",
-   "note": "Blended lead score: network/reach (how lucrative to land) + pain points (why they'd want us) + readiness − penalties. Weights supplied by the user, Dec 2026."
+   "note": "Lead score: network + relevance to our services + readiness − penalties. Only hand-checked signals are scored."
   }
  },
- "recent_year": 2024,
- "why_now_statewide": [
-  {
-   "id": "esser",
-   "when": "school-age",
-   "text": "Federal pandemic relief (ESSER) that paid for a lot of school tutoring had to be committed by Sept 30, 2024, and many California districts have cut tutoring since — so families are looking for academic support elsewhere.",
-   "source": "https://www.edweek.org/policy-politics/esser-is-ending-which-investments-accomplished-the-most/2024/09",
-   "date": "2024"
-  },
-  {
-   "id": "sped",
-   "when": "always",
-   "text": "California's special-education caseloads keep climbing (15% of students in 2024-25, up from 13% in 2018-19) while districts face budget gaps and special-ed staffing shortages — students are getting less 1:1 academic help at school.",
-   "source": "https://edsource.org/2026/california-special-education-funding-crisis/764597",
-   "date": "2026"
-  },
-  {
-   "id": "sdp",
-   "when": "always",
-   "text": "SDP enrollment is growing fast (7,459 statewide as of July 2025, up from ~6,100 in January 2025) and a March 2026 DDS directive is pushing to enroll more — a growing pool of families with budgets that can fund tutoring.",
-   "source": "https://www.dds.ca.gov/services/self-determination-program/",
-   "date": "2025-2026"
-  }
- ]
+ "recent_year": 2024
 }

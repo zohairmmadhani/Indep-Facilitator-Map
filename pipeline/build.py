@@ -23,9 +23,11 @@ NEED = [k for k, _, _ in C.TRAITS]            # the five service-fit traits (kep
 SOCIAL_HOSTS = ("linkedin", "facebook", "fb.com", "instagram", "youtube", "youtu.be",
                 "tiktok", "twitter", "x.com", "yelp", "psychologytoday", "linktr",
                 "calendly", "threads.net", "nextdoor")
-ORG_WORDS = re.compile(r"\b(LLC|L\.L\.C|Inc\b|Incorporated|Group|Associates|Center|Centre|Collective|"
-                       r"Services|Consulting|Network|Foundation|Nonprofit|Non-profit|Agency|Partners|"
-                       r"Solutions|Institute|Alliance|Coalition|Advocates|Advocacy)\b", re.I)
+RX_PERSONAL = re.compile(C.PERSONAL_CONTEXT, re.I)
+GENERIC_MAIL = {"gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "icloud.com", "aol.com", "me.com",
+                "msn.com", "live.com", "sbcglobal.net", "att.net", "comcast.net", "ymail.com", "protonmail.com",
+                "proton.me", "mac.com", "verizon.net", "cox.net", "earthlink.net", "pacbell.net", "charter.net"}
+JUNK_ORG = {"", "na", "none", "self", "selfemployed", "consulting", "independentfacilitator", "independent", "if"}
 
 
 def ev(text, m):
@@ -56,67 +58,52 @@ def classify_links(links):
     return site, social
 
 
-def first_name(name):
-    base = re.sub(r"\s*,.*$", "", name or "").strip()          # drop ", MA, BCBA"
-    base = re.sub(r"^(dr|mr|mrs|ms|mx)\.?\s+", "", base, flags=re.I)
-    tok = base.split()
-    return tok[0] if tok and tok[0][0].isupper() else (tok[0] if tok else "there")
+def org_key(rec):
+    """Same non-generic email domain, else same business name = same organisation."""
+    dom = (rec.get("email") or "").lower().split("@")[-1].strip()
+    if dom and dom not in GENERIC_MAIL:
+        return "d:" + dom
+    o = re.sub(r"[^a-z0-9]", "", (rec.get("org") or "").lower())
+    me = re.sub(r"[^a-z0-9]", "", (rec.get("name") or "").lower())
+    return "" if o in JUNK_ORG or o == me else "o:" + o
 
 
-# One outreach line per pain factor — the reason we'd help, in their terms.
-PAIN_LINE = {
-    "gap_tutoring": "you support school-age students in the SDP, and dedicated academic tutoring is one thing families still need that usually isn't part of a facilitator's role",
-    "struggle": "you mention students who are falling behind academically — that's exactly where our 1-on-1 online tutoring helps",
-    "overloaded": "it looks like you may be at or near capacity, so a tutoring partner lets your families get academic help without adding to your plate",
-    "overwhelmed": "you help families navigate a complex system, and online tutoring is one concrete support we can add for the students you work with",
-    "transition": "for the transition-age and high-school students you serve, we offer academic and skills tutoring that supports their IEP and independence goals",
-    "solo": "as a solo facilitator, partnering with us lets you offer families academic support without taking on more yourself",
-    "support_needs": "for students with learning or behavioral needs, our tutors provide patient, individualized online academic support",
-}
-PAIN_ORDER = ["gap_tutoring", "struggle", "transition", "support_needs", "overloaded", "overwhelmed", "solo"]
-
-
-def pick_why_now(x):
-    """Return a cited 'why now' hook relevant to this facilitator, or None."""
-    hook = C.WHY_NOW["county"].get(x.get("county"))
-    if hook:
-        return hook
-    school = x["pts"].get("school")
-    for h in C.WHY_NOW["statewide"]:
-        if h["when"] == "always" or (h["when"] == "school-age" and school):
-            return h
+def client_school_match(text):
+    """First 'children/teens/students' mention that is about clients, not their own family."""
+    for m in RX["school"].finditer(text):
+        if not RX_PERSONAL.search(text[max(0, m.start() - 90):m.start()]):
+            return m
     return None
 
 
-def draft_message(x):
-    first = first_name(x["name"])
-    county = x.get("county")
-    region = f" and that you serve families in {county} County" if county else ""
-    pains = [PAIN_LINE[k] for k in PAIN_ORDER if k in x["factors"]][:2]
-    if not pains:
-        pains = ["your families may benefit from dedicated academic support alongside the services you coordinate"]
-    reason = pains[0] if len(pains) == 1 else pains[0] + "; and " + pains[1]
-    groups_clause = (" I also noticed you run workshops or groups — we'd be glad to be a resource you can point those families to."
-                     if x["flags"].get("groups") else "")
-    hook = pick_why_now(x)
-    why = f"\n\nA bit of timely context: {hook['text']}" if hook else ""
-    lang_clause = ""
-    non_english = [l for l in x.get("langs", []) if l != "English"]
-    if non_english:
-        lang_clause = f" We can also support families in {non_english[0]}."
-    org_clause = f" at {x['org']}" if x.get("org") and x["org"] != x["name"] else ""
-    subject = f"Online tutoring support for the families you work with, {first}?"
-    body = (
-        f"Hi {first},\n\n"
-        f"I'm reaching out from The Learnability, a 1-on-1 online tutoring service for students in the "
-        f"Self-Determination Program. I came across your work{org_clause} on The SDP Network directory{region}.\n\n"
-        f"I thought of you because {reason}.{groups_clause}{lang_clause}"
-        f"{why}\n\n"
-        f"Would you be open to a quick 10-minute call? I'd be glad to offer a free trial for one of your "
-        f"families so you can see whether it's a fit.\n\n"
-        f"Thanks so much,\n[Your name] · The Learnability"
-    )
-    return {"subject": subject, "body": body, "why_now": hook}
+FIT_ORDER = ["school", "academics", "edu", "behavioral", "nonverbal"]
+
+
+def talking_points(x):
+    """Fact-only bullets for a call or email. Each is a directory field or a direct quote."""
+    f, e, pts = x["factors"], x["evidence"], []
+    def add(label, quote=""):
+        pts.append({"t": label, "q": quote})
+    if x["org_size"] >= 2:
+        names = ", ".join(x["org_peers"][:4]) + (" and others" if len(x["org_peers"]) > 4 else "")
+        add(f"One account, {x['org_size']} facilitators: {x['org'] or 'same organisation'} also lists {names}.")
+    if "groups" in f: add("Runs group programs", e.get("groups", ""))
+    if x["rc_count"]:
+        add(f"Ticked {x['rc_count']} of 21 regional centers" +
+            (": " + ", ".join(x["rcs"]) if x["rc_count"] <= 4 else " (self-declared)"))
+    FL = {k: lbl for k, _, lbl, _ in C.FACTORS}
+    for k in FIT_ORDER:
+        if k in f: add(FL[k], e.get(k, ""))
+    other = [l for l in x["langs"] if l != "English"]
+    if other: add("Works in " + ", ".join(other) + " (directory field)")
+    if "virtual" in f: add("Works virtually", e.get("virtual", ""))
+    if "accepting" in f: add("Says they're accepting new clients", e.get("accepting", ""))
+    if x["flags"]["full"]: add("Says they're NOT taking new clients", e.get("full", ""))
+    if x["trained_year"]: add(f"IF training date on the directory: {x['trained_year']}")
+    if x["flags"]["adult_only"]: add("Caution: mentions adults/seniors and never children", e.get("adult", ""))
+    if x["flags"]["thin"]: add("Caution: profile is nearly empty")
+    if not x["email"]: add("Caution: no email listed" + (" — phone only" if x["phone"] else ""))
+    return pts
 
 
 def jitter(key, lat, lon, metres=900):
@@ -154,18 +141,19 @@ def score(rec):
     rcs = rec.get("rcs", [])
     org = rec.get("org", "")
     match = {k: RX[k].search(full) for k in RX}
+    match["school"] = client_school_match(full)
     hit = {k: bool(match[k]) for k in RX}
     evidence = {}
     def put(key, m):
         if m:
             evidence[key] = ev(full, m)
 
-    # --- service-fit traits (kept for display / filters) ---
     pts = {k: hit[k] for k in NEED}
     for k in NEED:
         put(k, match[k])
     pts["virtual"] = hit["virtual"]
     pts["capacity"] = hit["accepting"] and not hit["full"]
+    put("full", match["full"])
 
     active_ticks = sorted(svcs & C.ACTIVE_SERVICE_TICKS)
     codes = bool(active_ticks) or hit["codes"]
@@ -175,7 +163,7 @@ def score(rec):
     adult_only = hit["adult"] and not hit["school"]
     put("adult", match["adult"])
 
-    # --- target communities (kept, down-weighted) ---
+    # target communities: directory language field first, bio phrase second
     langset = set(langs)
     communities, comm_ev = [], {}
     for c in C.COMMUNITY_LABEL:
@@ -186,71 +174,46 @@ def score(rec):
             comm_ev[c] = "Language: " + ", ".join(sorted(lhit)) if lhit else ev(full, bhit)
     target = any(c in C.TARGET_COMMUNITIES for c in communities)
 
-    # --- derived signals ---
     ty = trained_year(rec.get("trained"))
     recent = ty is not None and ty >= C.RECENT_TRAINED_YEAR
-    plen = rec.get("plen", 0)
-    thin = plen < C.THIN_PROFILE_CHARS
-    detailed = plen >= C.DETAILED_PROFILE_CHARS
+    thin = rec.get("plen", 0) < C.THIN_PROFILE_CHARS
     site, social = classify_links(rec.get("links", []))
-    has_site = bool(site)
     n_rc = len(rcs)
-    org_team = hit["org"] or bool(ORG_WORDS.search(org or ""))
-    groups = hit["groups"]
-    multilingual = len(langs) >= 2
+    n_org = rec.get("org_size", 1)
     multi_listing = rec.get("listings", 1) >= 2
-    gap_tutoring = hit["school"] and not hit["academics"]
-    support_needs = hit["behavioral"] or hit["edu"] or hit["nonverbal"]
-    solo = not org_team
 
-    # --- blended lead score: every factor's points live in C.WEIGHTS ---
     W = C.WEIGHTS
     fp = {}  # factor key -> points earned (hits only)
 
-    # network / reach
+    # network
+    if n_org >= 2:
+        fp["org_size"] = W["org_large"] if n_org >= C.ORG_LARGE else W["org_small"]
+        evidence["org_size"] = f"{n_org} facilitators listed under the same organisation"
+    if hit["groups"]:
+        fp["groups"] = W["groups"]; put("groups", match["groups"])
     rc_pts = (W["rc_statewide"] if n_rc >= C.RC_STATEWIDE else
-              W["rc_regional"] if n_rc >= C.RC_REGIONAL else
-              W["rc_multi"] if n_rc == 2 else 0)
+              W["rc_regional"] if n_rc >= C.RC_REGIONAL else 0)
     if rc_pts:
         fp["rc_reach"] = rc_pts
-        evidence["rc_reach"] = f"Serves {n_rc} of 21 regional centers"
-    if groups:
-        fp["groups"] = W["groups"]; put("groups", match["groups"])
-    if org_team:
-        fp["org_team"] = W["org_team"]
-        evidence["org_team"] = ev(full, match["org"]) if hit["org"] else ("Business: " + org)
-    if has_site: fp["website"] = W["website"]
+        evidence["rc_reach"] = f"Ticked {n_rc} of 21 regional centers"
+    if site: fp["website"] = W["website"]; evidence["website"] = site
     if social: fp["social"] = W["social"]
-    if multi_listing: fp["multi_listing"] = W["multi_listing"]
-    if multilingual:
-        fp["multilingual"] = W["multilingual"]; evidence["multilingual"] = "Languages: " + ", ".join(langs)
-    if hit["statewide"]:
-        fp["statewide"] = W["statewide"]; put("statewide", match["statewide"])
+    if multi_listing:
+        fp["multi_listing"] = W["multi_listing"]; evidence["multi_listing"] = f"{rec.get('listings')} listings"
 
-    # pain
-    if gap_tutoring:
-        fp["gap_tutoring"] = W["gap_tutoring"]; put("gap_tutoring", match["school"])
-    if hit["navigate"]:
-        fp["overwhelmed"] = W["overwhelmed"]; put("overwhelmed", match["navigate"])
-    if hit["full"]:
-        fp["overloaded"] = W["overloaded"]; put("overloaded", match["full"])
-    if solo: fp["solo"] = W["solo"]
-    if hit["transition"]:
-        fp["transition"] = W["transition"]; put("transition", match["transition"])
-    if support_needs:
-        fp["support_needs"] = W["support_needs"]
-        evidence["support_needs"] = next((evidence[k] for k in ("behavioral", "edu", "nonverbal") if k in evidence), "")
-    if hit["struggle"]:
-        fp["struggle"] = W["struggle"]; put("struggle", match["struggle"])
+    # relevance to our services
+    for k in NEED:
+        if hit[k]: fp[k] = W[k]
 
     # readiness
     if hit["virtual"]:
         fp["virtual"] = W["virtual"]; put("virtual", match["virtual"])
-    if recent: fp["recent"] = W["recent"]
+    if recent: fp["recent"] = W["recent"]; evidence["recent"] = f"Trained {ty}"
     if pts["capacity"]:
         fp["accepting"] = W["accepting"]; put("accepting", match["accepting"])
-    if detailed: fp["detailed"] = W["detailed"]
-    if target: fp["target_community"] = W["target_community"]
+    if target:
+        fp["target_community"] = W["target_community"]
+        evidence["target_community"] = "; ".join(comm_ev[c] for c in communities if c in C.TARGET_COMMUNITIES)
 
     # penalties
     if thin: fp["thin"] = W["thin"]
@@ -260,18 +223,14 @@ def score(rec):
     tier = ("Hot" if total >= C.TIER_CUTOFFS["Hot"] else
             "Warm" if total >= C.TIER_CUTOFFS["Warm"] else "Cold")
 
-    # top pain point (for list/table) and a plain-language "why"
-    pain_order = ["gap_tutoring", "struggle", "overloaded", "overwhelmed", "transition", "solo", "support_needs"]
     FL = {k: lbl for k, _, lbl, _ in C.FACTORS}
-    top_pain = next((FL[k] for k in pain_order if k in fp), "")
-    net_lbls = [FL[k] for k in ("rc_reach", "groups", "org_team", "website", "social", "statewide") if k in fp][:2]
-    pain_lbls = [FL[k] for k in pain_order if k in fp][:2]
-    reasons = []
-    reasons.append(f"Lead score {total}. " +
-                   ("High-value to land" if tier == "Hot" else "Moderate value" if tier == "Warm" else "Low value"))
+    top_pain = next((FL[k] for k in FIT_ORDER if k in fp), "")   # strongest fit, for list/table
+    net_lbls = [FL[k] for k in ("org_size", "groups", "rc_reach", "website") if k in fp][:2]
+    fit_lbls = [FL[k] for k in FIT_ORDER if k in fp][:2]
+    reasons = [f"Lead score {total}."]
     if net_lbls: reasons.append("Network: " + ", ".join(l.lower() for l in net_lbls) + ".")
-    if pain_lbls: reasons.append("Angle: " + ", ".join(l.lower() for l in pain_lbls) + ".")
-    if thin: reasons.append("But the profile is nearly empty — may be inactive.")
+    if fit_lbls: reasons.append("Fit: " + ", ".join(l.lower() for l in fit_lbls) + ".")
+    if thin: reasons.append("But the profile is nearly empty.")
     if adult_only: reasons.append("But mentions adults/seniors and never children.")
 
     return {
@@ -280,9 +239,10 @@ def score(rec):
         "communities": communities, "comm_ev": comm_ev, "target": target,
         "trained_year": ty, "social": social, "site": site,
         "priority": total,
+        "org_size": n_org,
         "flags": {"adult_only": adult_only, "full": hit["full"], "thin": thin,
-                  "recent": recent, "detailed": detailed, "has_site": has_site,
-                  "org_team": org_team, "groups": groups, "codes": codes},
+                  "recent": recent, "has_site": bool(site),
+                  "groups": hit["groups"], "codes": codes},
     }
 
 
@@ -334,6 +294,15 @@ def dedupe(recs):
 def main():
     raw = json.load(open(SRC, encoding="utf-8"))
     recs, meta = dedupe(raw["records"]), raw["meta"]
+    orgs = {}
+    for r in recs:
+        r["org_key"] = org_key(r)
+        if r["org_key"]:
+            orgs.setdefault(r["org_key"], []).append(r["name"])
+    for r in recs:
+        peers = orgs.get(r["org_key"], [])
+        r["org_size"] = max(1, len(peers))
+        r["org_peers"] = [n for n in peers if n != r["name"]]
     out = []
     for r in recs:
         lat, lon, how, city, county = locate(r)
@@ -346,14 +315,11 @@ def main():
             "cost": r.get("cost", ""), "phone": r.get("phone", ""), "email": r.get("email", ""),
             "web": s["site"] or r.get("web", ""), "trained": r.get("trained", ""), "bio": r.get("bio", ""),
             "profile": C.SOURCES["sdp_network"]["url"] + "?id=" + r["id"],
-            "listings": r.get("listings", 1),
+            "listings": r.get("listings", 1), "org_peers": r["org_peers"],
             **s,
         })
     for x in out:
-        msg = draft_message(x)
-        x["message"] = msg["body"]
-        x["subject"] = msg["subject"]
-        x["why_now"] = msg["why_now"]
+        x["points"] = talking_points(x)
     out.sort(key=lambda x: (-{"Hot": 2, "Warm": 1, "Cold": 0}[x["tier"]], -x["priority"], -x["score"], x["name"].lower()))
 
     os.makedirs(OUT, exist_ok=True)
@@ -378,7 +344,8 @@ def main():
         "community_label": C.COMMUNITY_LABEL, "target_communities": sorted(C.TARGET_COMMUNITIES),
         "weights": C.WEIGHTS, "tier_cutoffs": C.TIER_CUTOFFS,
         "factors": [{"k": k, "group": g, "label": l, "rule": d, "w": C.WEIGHTS.get(k, 0),
-                     "wlabel": (f"+{C.WEIGHTS['rc_multi']} to +{C.WEIGHTS['rc_statewide']}" if k == "rc_reach"
+                     "wlabel": (f"+{C.WEIGHTS['rc_regional']} or +{C.WEIGHTS['rc_statewide']}" if k == "rc_reach"
+                                else f"+{C.WEIGHTS['org_small']} or +{C.WEIGHTS['org_large']}" if k == "org_size"
                                 else (f"+{C.WEIGHTS.get(k,0)}" if C.WEIGHTS.get(k,0) >= 0 else str(C.WEIGHTS.get(k,0))))}
                     for k, g, l, d in C.FACTORS],
         "group_label": C.GROUP_LABEL,
@@ -388,26 +355,26 @@ def main():
         "regional_centers": {k: {"name": v[0], "city": v[1], "lat": v[2], "lon": v[3]} for k, v in C.REGIONAL_CENTERS.items()},
         "traits": [{"k": k, "label": l, "rule": d} for k, l, d in C.TRAITS],
         "next_action": C.NEXT_ACTION, "sources": C.SOURCES,
-        "recent_year": C.RECENT_TRAINED_YEAR, "why_now_statewide": C.WHY_NOW["statewide"],
+        "recent_year": C.RECENT_TRAINED_YEAR,
     }
     json.dump(summary, open(os.path.join(OUT, "summary.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
     cols = (["tier", "lead_score", "top_pain", "name", "org", "city", "county", "zip", "rcs", "rc_count",
-             "runs_groups", "org_team", "langs", "target_communities", "trained_year"] + NEED +
+             "runs_groups", "org_size", "langs", "target_communities", "trained_year"] + NEED +
             ["virtual", "open_capacity", "cost", "phone", "email", "web", "social", "profile",
-             "why", "why_now", "draft_subject", "draft_message"])
+             "why", "talking_points"])
     with open(os.path.join(OUT, "leads.csv"), "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh); w.writerow(cols)
         for x in out:
             w.writerow([x["tier"], x["score"], x["top_pain"], x["name"], x["org"], x["city"], x["county"], x["zip"],
-                        "; ".join(x["rcs"]), x["rc_count"], int(x["flags"]["groups"]), int(x["flags"]["org_team"]),
+                        "; ".join(x["rcs"]), x["rc_count"], int(x["flags"]["groups"]), x["org_size"],
                         "; ".join(x["langs"]), "; ".join(C.COMMUNITY_LABEL[c] for c in x["communities"]),
                         x["trained_year"] or ""]
                        + [int(x["pts"].get(k, False)) for k in NEED]
                        + [int(x["pts"].get("virtual", False)), int(x["pts"].get("capacity", False)),
                           x["cost"], x["phone"], x["email"], x["web"],
                           "; ".join(l["url"] for l in x["social"]), x["profile"], " ".join(x["why"]),
-                          (x["why_now"] or {}).get("text", ""), x["subject"], x["message"]])
+                          " | ".join(p["t"] + (f' — "{p["q"]}"' if p["q"] else "") for p in x["points"])])
     print(f"{len(out)} facilitators · tiers {tiers}")
     print("factor hit counts:", factor_counts)
     print("score range:", summary["min_score"], "..", summary["max_score"])

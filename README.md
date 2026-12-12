@@ -20,61 +20,47 @@ and Corner Health tools:
 
 Every IF listed on **The SDP Network** directory (run by PPL for California DDS),
 pinned at the centre of the ZIP code on their profile, coloured by **lead tier**.
-The tier comes from one blended **lead score** that answers two questions at once:
-**how lucrative is this partner to land** (the size of their referral network) and
-**why would they want us** (pain points our online tutoring solves). Every weight
-lives in plain text in `pipeline/config.py`.
+The tier comes from one **lead score**: network + relevance + readiness − penalties.
+Every weight lives in plain text in `pipeline/config.py`.
 
 | Tier | Rule | Next action |
 |---|---|---|
-| 🔴 **Hot** | Lead score **12+** — biggest network and/or strongest reason they'd want us (top ~11%) | Send 1-page vendor sheet, offer 10-min intro call or free-trial link |
-| 🟠 **Warm** | Lead score **8–11** — moderate reach / pain | Monthly value check-in + a Parent Guide article |
-| ⚪ **Cold** | Lead score **under 8** — small footprint, little reason/way to help, adults-only, or a near-empty profile | Deprioritise / archive |
+| 🔴 **Hot** | Lead score **8+** (top ~8%) | Reach out first |
+| 🟠 **Warm** | Lead score **5–7** | Second wave |
+| ⚪ **Cold** | Lead score **under 5** | Deprioritise |
 
-Click any facilitator to see: their lead score, a **suggested outreach message**
-built from their own factors, a **"why now"** hook, the full score breakdown **with
-the exact quote behind each point**, contact details (incl. any website/social they
-list), and a link back to their directory profile.
+Click any facilitator to see their score, **talking points**, the score breakdown
+**with the exact quote behind each point**, contact details and a link back to
+their directory profile.
 
 ### The lead score (every weight editable in `config.py`)
 
-All patterns run over the **full** profile text. A waitlisted facilitator scores
-**up**, not down — they're stretched and need to offload academic help.
+Only signals that are a directory field, or a phrase that held up when sampled by
+hand, are scored.
 
-**Network / reach — how lucrative to land**
+| Group | Factor | Weight |
+|---|---|---|
+| Network | 5+ / 2–4 facilitators listed under the same organisation | +3 / +2 |
+| Network | Runs group programs (hosting verb + workshop/support group) | +3 |
+| Network | Ticked 9+ / 3–8 of 21 regional centers (self-declared) | +2 / +1 |
+| Network | Own website / social accounts / multiple listings | +1 each |
+| Relevance | Serves school-age kids (their own child doesn't count) | +3 |
+| Relevance | Mentions academics / tutoring / math | +2 |
+| Relevance | Special-ed/IEP experience / behavior & social skills / nonverbal-AAC | +1 each |
+| Readiness | Works virtually / trained 2024+ / accepting clients / target-community language | +1 each |
+| Penalty | Thin profile / adults-only | −4 / −3 |
 
-| Factor | Weight |
-|---|---|
-| Serves 9+ of 21 regional centers / 3–8 / 2 | +3 / +2 / +1 |
-| Runs group programs (workshops, webinars, support groups) | +3 |
-| Organisation / nonprofit / team | +2 |
-| Own website / social / multiple listings / multilingual / "statewide" | +1 each |
+Removed as unreliable: "organisation/team" guessed from LLC/Inc, "solo operator",
+"overwhelmed families", "names academic struggle", "statewide claim", "detailed
+profile", "multilingual", and "needs an academic partner" (an inference from silence).
 
-**Pain — why they'd want us**
+### Talking points (no script)
 
-| Factor | Weight |
-|---|---|
-| Serves school-age kids but isn't a tutor (the gap we fill) | +3 |
-| Names academic struggle / learning loss | +2 |
-| Serves families navigating an overwhelming system | +2 |
-| At capacity / waitlisted (stretched → we offload) | +2 |
-| Solo operator / transition-age youth / behavioral-special-ed needs | +1 each |
-
-**Engagement readiness** (down-weighted old factors): works virtually +2; freshly
-active, accepting clients, detailed profile, target community (Hispanic/Korean/
-Vietnamese/South Asian) +1 each.
-
-**Penalties:** thin profile −4, adults-only −3.
-
-### Suggested outreach message + "why now"
-
-Each lead carries a ready-to-edit draft email assembled from its own factors — it
-names the facilitator, their region and language, the specific reason we'd help, and
-one **cited "why now"** hook about a recent change (e.g. the 2024 ESSER tutoring
-funding cliff, rising special-ed caseloads, or SDP's fast enrolment growth). These
-hooks are **market-level** (statewide or by county) because the directory has no
-per-facilitator news — **verify before sending.** Copy the message with one click,
-or export all of them (plus contacts and scores) via **⭳ CSV**.
+Each lead carries a short list of facts for a call or email: organisation size,
+regional centers, and each relevant thing they say, with the quote. Nothing is
+inferred and no claims are made on The Learnability's behalf. The earlier drafted
+email and "why now" hooks were removed: three of the four cited claims could not
+be confirmed from their sources.
 
 ### Outreach tracking (the "engagement" half of the tiers)
 
@@ -107,15 +93,13 @@ browser** — nothing is sent anywhere. Use **⭳ CSV** to export your list with
 - **No caseload data.** The directory does not publish how many cases anyone has
   handled, so nobody is ranked by experience or how busy they are. "Freshly
   active" (the IF-trained date) is the closest honest proxy. Network size is
-  inferred from reach proxies (regional-center coverage, group programs, team,
-  web/social), not from an actual follower or client count.
-- **"Why now" is market-level, not personal.** The recent-change hooks are real,
-  dated and cited, but they describe statewide or county trends (e.g. the 2024
-  ESSER tutoring-funding cliff), not news about a specific facilitator — the
-  directory carries no per-person news. **Verify a hook before sending.**
-- **Draft messages are drafts.** Each suggested message is assembled from detected
-  factors as a starting point. Read and edit it (and confirm the "why now") before
-  you send — it is never auto-sent, and nothing leaves your browser.
+  inferred from organisation size, group programs and regional centers ticked,
+  not from an actual client count.
+- **Keyword matching still errs.** The matchers were tightened and hand-sampled,
+  but a few wrong hits remain (e.g. "CPR training for infants, children and adults"
+  counts as serving kids). Read the quote before relying on a point.
+- **Weights are judgement, not measured.** Nothing has been checked against which
+  facilitators actually referred families.
 - **Locations are ZIP-level.** Pins sit at the ZIP centre (slightly nudged so
   neighbours don't overlap). IFs with no ZIP are pinned at their first Regional
   Center's office and marked as a guess.
@@ -129,10 +113,10 @@ browser** — nothing is sent anywhere. Use **⭳ CSV** to export your list with
 ## How it's built
 
 ```
-pipeline/config.py             all rules, patterns, factor WEIGHTS, tier cut-offs, "why now" hooks, sources, RC list
+pipeline/config.py             all rules, patterns, factor WEIGHTS, tier cut-offs, sources, RC list
 pipeline/fetch_sdp_network.py  fetches the public directory -> pipeline/data/sdp_network_extract.json
 pipeline/convert_browser_extract.py  (draft only) turns the browser-captured rows into the same extract file
-pipeline/build.py              merges duplicates, geocodes ZIPs, scores/tiers, drafts outreach messages -> web/data/*.json + leads.csv
+pipeline/build.py              merges duplicates, geocodes ZIPs, rolls up organisations, scores/tiers, writes talking points -> web/data/*.json + leads.csv
 pipeline/build_web.py          web/app.html -> web/index.html + web/standalone.html
 web/                           the site GitHub Pages serves
 ```

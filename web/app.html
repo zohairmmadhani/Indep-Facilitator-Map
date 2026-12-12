@@ -161,7 +161,7 @@ body.tmode #rail,body.tmode #legend,body.tmode #drawer{display:none!important}
     <div class="lbl">Target community <span class="muted" style="font-weight:400">— historically strong referrers</span></div>
     <div class="chips" id="commChips"></div>
     <div class="row2">
-      <div><div class="lbl">Min lead score</div><select id="minSel"><option value="-999">Any</option><option value="5">5+</option><option value="8">8+ (Warm)</option><option value="13">13+ (Hot)</option><option value="16">16+</option></select></div>
+      <div><div class="lbl">Min lead score</div><select id="minSel"><option value="-999">Any</option><option value="3">3+</option><option value="5">5+ (Warm)</option><option value="8">8+ (Hot)</option><option value="10">10+</option></select></div>
       <div><div class="lbl">My outreach</div><select id="stSel"><option value="">Any status</option></select></div>
     </div>
   </div>
@@ -275,7 +275,7 @@ function render(){
   LAYER.clearLayers();
   sorted.slice().reverse().forEach(x=>{
     if(x.lat==null) return; const t=liveTier(x);
-    const m=L.circleMarker([x.lat,x.lon],{radius:4+Math.max(0,x.score)*0.8,color:SEL===x.id?color("accent"):"#fff",weight:SEL===x.id?3:1.2,fillColor:color(t),fillOpacity:.85});
+    const m=L.circleMarker([x.lat,x.lon],{radius:4+Math.max(0,x.score)*1.2,color:SEL===x.id?color("accent"):"#fff",weight:SEL===x.id?3:1.2,fillColor:color(t),fillOpacity:.85});
     m.bindTooltip(`<b>${esc(x.name)}</b><br>${t} · lead score ${x.score}${x.top_pain?" · "+esc(x.top_pain):""}${x.loc==="rc_guess"?"<br><i>location guessed from Regional Center</i>":""}`);
     m.on("click",()=>openDrawer(x.id)); LAYER.addLayer(m);
   });
@@ -286,7 +286,7 @@ function render(){
 function factorRows(x){
   const byg={}; SUM.factors.forEach(f=>{(byg[f.group]=byg[f.group]||[]).push(f);});
   let html="";
-  for(const g of ["network","pain","ready","penalty"]){
+  for(const g of ["network","fit","ready","penalty"]){
     const present=(byg[g]||[]).filter(f=>f.k in x.factors);
     if(!present.length) continue;
     const sub=present.map(f=>{const p=x.factors[f.k],ev=x.evidence[f.k];
@@ -305,22 +305,18 @@ function openDrawer(id){
                x.listings>1?`<div class="ev">Listed ${x.listings} times in the directory; merged into one lead.</div>`:"",
                x.loc==="rc_guess"?`<div class="ev">No ZIP on profile: pin placed near their regional center (guess).</div>`:""].join("");
   const engTier=ST_MAP[o.status||""][2];
-  const wn=x.why_now;
   document.getElementById("dbody").innerHTML=`
     <div class="dname">${esc(x.name)}</div>
     <div class="dorg">${esc(x.org)}${x.city?" · "+esc(x.city)+(x.county?" ("+esc(x.county)+" County)":""):""}
       ${x.loc==="rc_guess"?`<div class="guess">⚠ No ZIP on profile — pin placed at their first Regional Center (a guess).</div>`:""}
       ${x.loc==="out_of_state"?`<div class="guess">⚠ Listed ZIP is outside California — not shown on the map.</div>`:""}</div>
     <div class="tierbox"><div class="big num">${x.score}</div>
-      <div><span class="tbadge bg-${t}">${t} · ${t==="Hot"?"high-value":t==="Warm"?"mid-value":"low-value"}</span>${engTier&&t!==x.tier?` <span class="muted">(profile says ${x.tier}; your outreach notes moved it)</span>`:""}
+      <div><span class="tbadge bg-${t}">${t} · ${t==="Hot"?"first wave":t==="Warm"?"second wave":"low priority"}</span>${engTier&&t!==x.tier?` <span class="muted">(profile says ${x.tier}; your outreach notes moved it)</span>`:""}
       <div style="font-size:12.5px;margin-top:5px">${x.why.map(esc).join(" ")}</div></div></div>
-    <div class="dsec"><h4>Suggested outreach message</h4>
-      ${wn?`<div class="ev" style="margin-bottom:6px">⏱ <b>Why now:</b> ${esc(wn.text)} <a href="${esc(wn.source)}" target="_blank" rel="noopener">source ↗</a> <span class="muted">(${esc(wn.date)})</span></div>`:""}
-      <div class="muted" style="font-size:12px;margin-bottom:4px">Subject: ${esc(x.subject)}</div>
-      <textarea id="msgBox" style="min-height:210px;font-size:12.5px">${esc(x.message)}</textarea>
-      <div style="margin-top:6px"><button class="iconbtn" id="copyMsg">⧉ Copy message</button> <span class="muted" id="copyNote"></span>
-        <span class="muted"> · Edit before sending. Verify the “why now” context.</span></div></div>
-    <div class="dsec"><h4>Why they'd want us &amp; how lucrative — score breakdown</h4>${factorRows(x)}</div>
+    <div class="dsec"><h4>Talking points — facts from their profile</h4>
+      <ul id="ptList" style="margin:0;padding-left:18px;font-size:13px">${(x.points||[]).map(p=>`<li style="margin-bottom:5px">${esc(p.t)}${p.q?`<div class="muted" style="font-size:12px">“${esc(p.q)}”</div>`:""}</li>`).join("")}</ul>
+      <div style="margin-top:6px"><button class="iconbtn" id="copyMsg">⧉ Copy bullets</button> <span class="muted" id="copyNote"></span></div></div>
+    <div class="dsec"><h4>Score breakdown</h4>${factorRows(x)}</div>
     <div class="dsec"><h4>What they do</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${traitChips}</div>${warns}</div>
     <div class="dsec"><h4>Best next action</h4><div class="next">${esc(SUM.next_action[t])}</div></div>
     <div class="dsec"><h4>My outreach (saved in this browser only)</h4>
@@ -340,7 +336,7 @@ function openDrawer(id){
     <div class="dsec"><h4>Bio (opening lines)</h4><div class="muted" style="font-size:13px">${esc(x.bio)}${x.bio.length>=200?"…":""}</div></div>`;
   document.getElementById("drawer").classList.add("open");
   const cm=document.getElementById("copyMsg");
-  if(cm) cm.onclick=()=>{const txt=document.getElementById("msgBox").value;
+  if(cm) cm.onclick=()=>{const txt=(x.points||[]).map(p=>"- "+p.t+(p.q?' — "'+p.q+'"':"")).join("\n");
     navigator.clipboard.writeText(txt).then(()=>{document.getElementById("copyNote").textContent="Copied!";setTimeout(()=>{const n=document.getElementById("copyNote");if(n)n.textContent="";},1500);});};
   document.getElementById("stPick").onchange=e=>{OUT[id]={...(OUT[id]||{}),status:e.target.value};saveOut();openDrawer(id);render();};
   document.getElementById("notePick").onchange=e=>{OUT[id]={...(OUT[id]||{}),note:e.target.value};saveOut();};
@@ -350,7 +346,7 @@ function openDrawer(id){
 
 /* ---------- table ---------- */
 const COLS=[["tier","Tier",x=>liveTier(x)],["score","Score",x=>x.score],["name","Name",x=>x.name],["org","Organisation",x=>x.org],
-  ["city","City",x=>x.city],["pain","Top angle",x=>x.top_pain],["rc_count","RCs",x=>x.rc_count],["groups","Groups",x=>x.flags.groups?1:0],
+  ["city","City",x=>x.city],["pain","Top fit",x=>x.top_pain],["org_size","Org size",x=>x.org_size],["rc_count","RCs",x=>x.rc_count],["groups","Groups",x=>x.flags.groups?1:0],
   ["community","Target community",x=>x.communities.map(c=>COMM_SHORT[c]||c).join(", ")],
   ...Object.keys(TRAIT_SHORT).map(k=>[k,TRAIT_SHORT[k],x=>x.pts[k]?1:0]),
   ["virtual","Virtual",x=>x.pts.virtual?1:0],["capacity","Open",x=>x.pts.capacity?1:0],
@@ -369,9 +365,9 @@ function renderTable(rows){
 /* ---------- CSV ---------- */
 function csv(rows){
   const tk=Object.keys(TRAIT_SHORT);
-  const head=["tier_now","profile_tier","lead_score","top_angle",...tk,"virtual","open_capacity","runs_groups","regional_centers_count","target_community","trained_year","name","organisation","city","county","zip","regional_centers","languages","rate","phone","email","website","social","directory_profile","why","why_now","draft_subject","draft_message","my_status","my_notes"];
+  const head=["tier_now","profile_tier","lead_score","top_fit","org_size",...tk,"virtual","open_capacity","runs_groups","regional_centers_count","target_community","trained_year","name","organisation","city","county","zip","regional_centers","languages","rate","phone","email","website","social","directory_profile","why","talking_points","my_status","my_notes"];
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const lines=[head.join(",")].concat(rows.map(x=>[liveTier(x),x.tier,x.score,x.top_pain,...tk.map(k=>x.pts[k]?1:0),x.pts.virtual?1:0,x.pts.capacity?1:0,x.flags.groups?1:0,x.rc_count,x.communities.map(c=>COMM_SHORT[c]||c).join("; "),x.trained_year||"",x.name,x.org,x.city,x.county,x.zip,x.rcs.join("; "),x.langs.join("; "),x.cost,x.phone,x.email,x.web,(x.social||[]).map(l=>l.url).join("; "),x.profile,x.why.join(" "),(x.why_now||{}).text||"",x.subject,x.message,
+  const lines=[head.join(",")].concat(rows.map(x=>[liveTier(x),x.tier,x.score,x.top_pain,x.org_size,...tk.map(k=>x.pts[k]?1:0),x.pts.virtual?1:0,x.pts.capacity?1:0,x.flags.groups?1:0,x.rc_count,x.communities.map(c=>COMM_SHORT[c]||c).join("; "),x.trained_year||"",x.name,x.org,x.city,x.county,x.zip,x.rcs.join("; "),x.langs.join("; "),x.cost,x.phone,x.email,x.web,(x.social||[]).map(l=>l.url).join("; "),x.profile,x.why.join(" "),(x.points||[]).map(p=>p.t+(p.q?' — "'+p.q+'"':"")).join(" | "),
     (OUT[x.id]||{}).status?ST_MAP[OUT[x.id].status][1]:"",(OUT[x.id]||{}).note||""].map(q).join(",")));
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
   a.download=`learnability_IF_leads_${new Date().toISOString().slice(0,10)}.csv`; a.click();
@@ -385,21 +381,17 @@ function sourcesModal(){
   <div class="draftnote"><b>Draft.</b> Directory fetched ${esc(s.fetched)} · ${s.count} of ${s.directory_total} listed facilitators · built ${esc(s.built)}. Scores use only what each IF wrote on their public profile, so a missing trait often means “they didn't say”, not “they don't”.</div>
   <h3>Sources</h3><table>${src}</table>
   <h3>The lead score — every weight, in the open</h3>
-  <p class="muted">Each lead's score blends <b>how lucrative they are to land</b> (the size of their referral network) with <b>why they'd want us</b> (pain points we can solve), plus a little engagement-readiness, minus penalties. A waitlisted facilitator scores <b>up</b>, not down — they're stretched and need to offload. Every weight below is editable in <code>pipeline/config.py</code>.</p>
-  ${["network","pain","ready","penalty"].map(g=>`<h4 style="margin:10px 0 2px">${esc(s.group_label[g])}</h4>
+  <p class="muted">The score adds up <b>network</b> (how many families one relationship reaches), <b>relevance</b> to what we do, and <b>readiness</b>, minus penalties. Only signals that are a directory field, or a phrase that held up when sampled by hand, are scored. Every weight is editable in <code>pipeline/config.py</code>.</p>
+  ${["network","fit","ready","penalty"].map(g=>`<h4 style="margin:10px 0 2px">${esc(s.group_label[g])}</h4>
    <table><tr><th>Factor</th><th>What it means</th><th>Weight</th><th>IFs</th></tr>
    ${s.factors.filter(f=>f.group===g).map(f=>`<tr><td><b>${esc(f.label)}</b></td><td>${esc(f.rule)}</td><td class="num">${esc(f.wlabel||(f.w>=0?"+"+f.w:f.w))}</td><td class="num">${(s.factor_counts||{})[f.k]||0}</td></tr>`).join("")}</table>`).join("")}
   <h3>How the tier is decided</h3>
   <p class="muted">Scores currently run about ${s.min_score} to ${s.max_score}.</p>
   <table>
-   <tr><td><span class="tbadge bg-Hot">Hot</span></td><td>Lead score <b>${s.tier_cutoffs.Hot}+</b> — biggest network and/or strongest reason they'd want us (top ~16%). Or: you mark they replied about pricing/programs or have a family looking for tutoring.</td><td class="num">${s.tiers.Hot}</td></tr>
-   <tr><td><span class="tbadge bg-Warm">Warm</span></td><td>Lead score ${s.tier_cutoffs.Warm}–${s.tier_cutoffs.Hot-1} — moderate reach/pain. Or: you mark they opened your email / connected / will keep us on file.</td><td class="num">${s.tiers.Warm}</td></tr>
-   <tr><td><span class="tbadge bg-Cold">Cold</span></td><td>Lead score under ${s.tier_cutoffs.Warm} — small footprint, little reason or way to help, adults-only, or a near-empty profile.</td><td class="num">${s.tiers.Cold}</td></tr></table>
-  <h3>“Why now” — recent changes behind the pitch</h3>
-  <p class="muted">Real, dated, market-level developments attached to each lead as an outreach hook. The directory has no per-facilitator news, so these are statewide or by county — verify before sending.</p>
-  <table><tr><th>Context</th><th>Source</th></tr>
-   ${(s.why_now_statewide||[]).map(h=>`<tr><td>${esc(h.text)}</td><td><a href="${esc(h.source)}" target="_blank" rel="noopener">source ↗</a> <span class="muted">(${esc(h.date)})</span></td></tr>`).join("")}</table>
-  <p class="muted">Each lead also has a <b>suggested outreach message</b> built from its own factors — a starting draft to edit, not an auto-send. Your outreach marks are saved in this browser only; export everything (incl. the draft messages) with the CSV button.</p>
+   <tr><td><span class="tbadge bg-Hot">Hot</span></td><td>Lead score <b>${s.tier_cutoffs.Hot}+</b> — biggest network plus clear relevance (top ~8%). Or: you mark they replied about pricing/programs or have a family looking for tutoring.</td><td class="num">${s.tiers.Hot}</td></tr>
+   <tr><td><span class="tbadge bg-Warm">Warm</span></td><td>Lead score ${s.tier_cutoffs.Warm}–${s.tier_cutoffs.Hot-1} — some network or relevance. Or: you mark they opened your email / connected / will keep us on file.</td><td class="num">${s.tiers.Warm}</td></tr>
+   <tr><td><span class="tbadge bg-Cold">Cold</span></td><td>Lead score under ${s.tier_cutoffs.Warm} — small network, little stated relevance, adults-only, or a near-empty profile.</td><td class="num">${s.tiers.Cold}</td></tr></table>
+  <p class="muted">Each lead has <b>talking points</b>: facts from the directory or direct quotes from their profile, nothing inferred. Organisations with several listed facilitators are flagged as one account. Your outreach marks are saved in this browser only; the CSV button exports everything.</p>
   <h3>Map placement</h3><p class="muted">${s.located.zip} pinned at their ZIP's centre (nudged slightly so neighbours don't overlap) · ${s.located.rc_guess} with no ZIP pinned at their first Regional Center's office (marked as a guess) · ${s.located.out_of_state+s.located.none} not mapped (ZIP outside California or no location at all; still in the list and table).</p>`;
   document.getElementById("modal").classList.add("on");
 }
