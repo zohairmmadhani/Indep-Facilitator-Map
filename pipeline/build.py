@@ -295,17 +295,14 @@ SHEET_NOTES = os.path.join(ROOT, "pipeline", "data", "sheet_notes.csv")
 SHEET_MINE = ["Status", "Last contact", "Notes"]     # columns you fill in; kept across rebuilds
 
 
-# Revenue assumptions shown at the top of the sheet: (label, low, likely, high).
-# PLACEHOLDERS — edit them in the sheet; every estimate recalculates.
+# Revenue variables shown at the top of the sheet — one value each.
+# PLACEHOLDERS: edit them in the sheet; every estimate recalculates.
 SHEET_ASSUME = [
-    ("Clients per facilitator", 10, 20, 30),
-    ("Share of their clients who are school-age", 0.20, 0.35, 0.50),
-    ("Share of those families who sign up with us", 0.02, 0.05, 0.10),
-    ("Revenue per family per year ($)", 2000, 3000, 4000),
-    ("Multiplier if they run group programs", 1.0, 1.25, 1.5),
-    ("Multiplier if profile never mentions kids", 0.0, 0.25, 0.5),
+    ("Clients per facilitator", 20, "0"),
+    ("Share of those clients who are referred and sign up", 0.02, "0.0%"),
+    ("Revenue per family per year ($)", 3000, "$#,##0"),
 ]
-SHEET_HEAD_ROW = len(SHEET_ASSUME) + 5
+SHEET_HEAD_ROW = len(SHEET_ASSUME) + 4
 
 
 def read_my_notes():
@@ -332,56 +329,49 @@ def export_sheet(out):
     pipeline/data/sheet_notes.csv, rebuild."""
     mine = read_my_notes()
     cols = (["Tier", "Score", "Name", "Organisation", "Email", "Phone"] + SHEET_MINE +
-            ["Rev low", "Rev likely", "Rev high", "Account likely", "Talking points", "City", "Languages",
-             "Serves kids", "Runs groups", "Account", "Regional centers", "Website", "Profile", "ID"])
+            ["Est. revenue / yr", "Facilitators in org", "Of those, serve kids", "Runs groups",
+             "Talking points", "City", "Languages", "Regional centers", "Website", "Profile", "ID"])
     rows = [x for x in out if x["tier"] in C.SHEET_TIERS]
     def base(x):
         pts = "\n".join("• " + p["t"] + (f' — "{p["q"]}"' if p["q"] else "")
                         for p in x["points"] if not p["t"].startswith("Ticked"))
         return ([x["tier"], x["score"], x["name"], x["org"], x["email"], x["phone"]] + mine.get(x["id"], ["", "", ""]),
-                [pts, x["city"], ", ".join(x["langs"]), "Y" if "school" in x["factors"] else "",
-                 "Y" if x["flags"]["groups"] else "", x["account"], x["rc_count"], x["web"], x["profile"], x["id"]])
+                [x["org_size"], x["org_kids"], "Y" if x["flags"]["groups"] else "",
+                 pts, x["city"], ", ".join(x["langs"]), x["rc_count"], x["web"], x["profile"], x["id"]])
     with open(os.path.join(OUT, "leads_sheet.csv"), "w", newline="", encoding="utf-8") as fh:
-        w = csv.writer(fh); w.writerow([c for c in cols if not c.startswith(("Rev ", "Account likely"))])
+        w = csv.writer(fh); w.writerow([c for c in cols if c != "Est. revenue / yr"])
         for x in rows:
             l, r = base(x); w.writerow(l + r)
     try:
         from openpyxl import Workbook
         from openpyxl.styles import Alignment, Font, PatternFill
+        from openpyxl.utils import get_column_letter as L
     except ImportError:
         print("openpyxl not installed — skipped leads_sheet.xlsx"); return len(rows)
     wb = Workbook(); ws = wb.active; ws.title = "Leads"
     bold, edit = Font(bold=True), PatternFill("solid", fgColor="FFF2CC")
-    ws["A1"] = "ASSUMPTIONS — edit the yellow cells; the revenue columns recalculate. These are placeholders, not measured."
+    ws["A1"] = "VARIABLES — edit the yellow cells. Placeholders, not measured."
     ws["A1"].font = bold
-    for j, t in enumerate(["Low", "Likely", "High"]):
-        ws.cell(2, 5 + j, t).font = bold
-    for i, (label, *vals) in enumerate(SHEET_ASSUME):
-        ws.cell(3 + i, 1, label)
-        for j, v in enumerate(vals):
-            c = ws.cell(3 + i, 5 + j, v); c.fill = edit
-            c.number_format = "0%" if "Share" in label else ("$#,##0" if "$" in label else "0.00")
-    ws.cell(3 + len(SHEET_ASSUME), 1, "Estimate per row = one facilitator, per year. 'Account likely' adds up everyone in the same organisation.")
+    for i, (label, v, fmt) in enumerate(SHEET_ASSUME):
+        ws.cell(2 + i, 1, label)
+        c = ws.cell(2 + i, 5, v); c.fill = edit; c.number_format = fmt
+    ws.cell(2 + len(SHEET_ASSUME), 1, "Est. revenue / yr = facilitators in the organisation who serve kids x the three variables. "
+            "People in the same organisation show the same account total — don't add them up.")
     H = SHEET_HEAD_ROW
-    for j, c in enumerate(cols):
-        ws.cell(H, 1 + j, c).font = bold
     ci = {c: i + 1 for i, c in enumerate(cols)}
-    from openpyxl.utils import get_column_letter as L
-    kids, grp, acct, likely = L(ci["Serves kids"]), L(ci["Runs groups"]), L(ci["Account"]), L(ci["Rev likely"])
-    last = H + len(rows)
+    for c, j in ci.items():
+        ws.cell(H, j, c).font = bold
+    kids = L(ci["Of those, serve kids"])
     for n, x in enumerate(rows):
         r = H + 1 + n
         l, rgt = base(x)
         for j, v in enumerate(l): ws.cell(r, 1 + j, v)
-        for j, v in enumerate(rgt): ws.cell(r, ci["Talking points"] + j, v)
-        for k, a in enumerate("EFG"):     # low / likely / high assumption columns
-            f = (f'=ROUND(${a}$3*${a}$4*${a}$5*${a}$6*IF({grp}{r}="Y",${a}$7,1)*IF({kids}{r}="Y",1,${a}$8),0)')
-            ws.cell(r, ci["Rev low"] + k, f).number_format = "$#,##0"
-        ws.cell(r, ci["Account likely"],
-                f'=IF({acct}{r}="","",SUMIF(${acct}${H+1}:${acct}${last},{acct}{r},${likely}${H+1}:${likely}${last}))').number_format = "$#,##0"
+        for j, v in enumerate(rgt): ws.cell(r, ci["Facilitators in org"] + j, v)
+        ws.cell(r, ci["Est. revenue / yr"], f"=ROUND({kids}{r}*$E$2*$E$3*$E$4,0)").number_format = "$#,##0"
         ws.cell(r, ci["Talking points"]).alignment = Alignment(wrap_text=True, vertical="top")
     ws.freeze_panes = ws.cell(H + 1, 4)
-    for c, wd in {"Name": 24, "Organisation": 24, "Email": 26, "Notes": 30, "Talking points": 70, "Profile": 20}.items():
+    for c, wd in {"Name": 24, "Organisation": 24, "Email": 26, "Notes": 30, "Est. revenue / yr": 16,
+                  "Talking points": 70, "Profile": 20}.items():
         ws.column_dimensions[L(ci[c])].width = wd
     wb.save(os.path.join(OUT, "leads_sheet.xlsx"))
     return len(rows)
@@ -412,11 +402,16 @@ def main():
             "cost": r.get("cost", ""), "phone": r.get("phone", ""), "email": r.get("email", ""),
             "web": s["site"] or r.get("web", ""), "trained": r.get("trained", ""), "bio": r.get("bio", ""),
             "profile": C.SOURCES["sdp_network"]["url"] + "?id=" + r["id"],
-            "listings": r.get("listings", 1), "org_peers": r["org_peers"],
+            "listings": r.get("listings", 1), "org_peers": r["org_peers"], "org_key": r["org_key"],
             "account": (max(set(org_names[r["org_key"]]), key=org_names[r["org_key"]].count) or r["org_key"][2:]) if r["org_size"] > 1 else "",
             **s,
         })
+    kid_n = {}
     for x in out:
+        k = x["org_key"] or x["id"]
+        kid_n[k] = kid_n.get(k, 0) + (1 if "school" in x["factors"] else 0)
+    for x in out:
+        x["org_kids"] = kid_n[x["org_key"] or x["id"]]
         x["points"] = talking_points(x)
     out.sort(key=lambda x: (-{"Hot": 2, "Warm": 1, "Cold": 0}[x["tier"]], -x["priority"], -x["score"], x["name"].lower()))
 

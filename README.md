@@ -70,10 +70,10 @@ columns for you. To refresh without losing your notes: download the sheet as CSV
 save it as `pipeline/data/sheet_notes.csv`, and re-run `pipeline/build.py` — your
 three columns are carried over by the **ID** column.
 
-`web/data/leads_sheet.xlsx` is the same list with a block of **editable revenue
-assumptions** at the top (clients per facilitator, share school-age, sign-up rate,
-revenue per family) and Low / Likely / High estimate columns that recalculate from
-them. The default assumptions are placeholders, not measured.
+`web/data/leads_sheet.xlsx` is the same list with three **editable variables** at the
+top (clients per facilitator, share referred and signed up, revenue per family) and
+an **Est. revenue / yr** column: facilitators in the organisation who serve kids ×
+those three variables. The default variables are placeholders, not measured.
 
 ### Outreach tracking (the "engagement" half of the tiers)
 
