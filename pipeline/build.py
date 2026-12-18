@@ -48,6 +48,10 @@ def trained_year(s):
     return int(m.group(1)) if m else None
 
 
+def is_social(url):
+    return any(h in (url or "").lower() for h in SOCIAL_HOSTS)
+
+
 def classify_links(links):
     site, social = "", []
     for l in links or []:
@@ -260,10 +264,19 @@ def norm_name(n):
     return re.sub(r"[^a-z]", "", n)
 
 
+def name_tokens(n):
+    return [w for w in re.sub(r"[^a-z ]", "", re.sub(r",.*$", "", n.lower())).split() if len(w) > 1]
+
+
+def org_norm(s):
+    """Business name without punctuation or a trailing Inc / LLC, for comparing."""
+    return re.sub(r"(inc|llc|corp)$", "", re.sub(r"[^a-z0-9]", "", (s or "").lower()))
+
+
 def dedupe(recs):
     """Many people list themselves 2-4 times. Merge listings with the same name, or the same
     email where the surnames match. Keep the fullest profile; union RC / services / languages / links."""
-    groups, by_name, by_email = [], {}, {}
+    groups, by_name, by_email, by_mail_only = [], {}, {}, {}
     for r in recs:
         nk = norm_name(r["name"])
         ek = (r.get("email") or "").lower()
@@ -277,6 +290,19 @@ def dedupe(recs):
         by_name.setdefault(nk, g)
         if ek:
             by_email.setdefault((ek, last), g)
+            if g not in by_mail_only.setdefault(ek, []): by_mail_only[ek].append(g)
+    # Same email, same first name and one more name in common: one person who wrote their name
+    # two ways ("Cristian Coria" / "Cristian Alejandra Coria Albarran"). Done after the first
+    # pass so the order of the listings does not matter.
+    for gs in by_mail_only.values():
+        for i in range(len(gs)):
+            for j in range(i + 1, len(gs)):
+                a, b = groups[gs[i]], groups[gs[j]]
+                if a and b and any(ta and tb and ta[0] == tb[0] and len(set(ta) & set(tb)) >= 2
+                                   for ta in map(name_tokens, (x["name"] for x in a))
+                                   for tb in map(name_tokens, (x["name"] for x in b))):
+                    a.extend(b); b.clear()
+    groups = [g for g in groups if g]
     merged = []
     for grp in groups:
         best = max(grp, key=lambda r: r.get("plen", 0))
@@ -395,6 +421,18 @@ def main():
         if r["org_key"]:
             orgs.setdefault(r["org_key"], []).append(r["name"])
             org_names.setdefault(r["org_key"], []).append(r.get("org") or "")
+    # A listing whose "name" is the organisation's own name (Padres Con Poder Inc listed beside
+    # its staff) is the organisation, not another facilitator: leave it out of the head count.
+    by_key = {}
+    for r in recs:
+        if r["org_key"]: by_key.setdefault(r["org_key"], []).append(r)
+    for k, grp in by_key.items():
+        names = {org_norm(x.get("org")) for x in grp} - {""}
+        for x in grp:
+            x["org_listing"] = len(grp) > 1 and org_norm(x["name"]) in names
+        if all(x["org_listing"] for x in grp):          # nobody else left: treat them all as people
+            for x in grp: x["org_listing"] = False
+        orgs[k] = [x["name"] for x in grp if not x["org_listing"]]
     for r in recs:
         peers = orgs.get(r["org_key"], [])
         r["org_size"] = max(1, len(peers))
@@ -409,10 +447,11 @@ def main():
             "lat": round(lat, 5) if lat else None, "lon": round(lon, 5) if lon else None, "loc": how,
             "rcs": r.get("rcs", []), "services": r.get("services", []), "langs": r.get("langs", []),
             "cost": r.get("cost", ""), "phone": r.get("phone", ""), "email": r.get("email", ""),
-            "web": s["site"] or r.get("web", ""), "trained": r.get("trained", ""), "bio": r.get("bio", ""),
+            "web": s["site"] or ("" if is_social(r.get("web", "")) else r.get("web", "")), "trained": r.get("trained", ""), "bio": r.get("bio", ""),
             "profile": C.SOURCES["sdp_network"]["url"] + "?id=" + r["id"],
             "listings": r.get("listings", 1), "org_peers": r["org_peers"], "org_key": r["org_key"],
-            "account": (max(set(org_names[r["org_key"]]), key=org_names[r["org_key"]].count) or r["org_key"][2:]) if r["org_size"] > 1 else "",
+            "account": (max(sorted(set(org_names[r["org_key"]])), key=org_names[r["org_key"]].count) or r["org_key"][2:]) if r["org_size"] > 1 else "",
+            "org_listing": bool(r.get("org_listing")),
             **s,
         })
     sites = json.load(open(SITE_CONTACTS, encoding="utf-8")) if os.path.exists(SITE_CONTACTS) else {}
@@ -421,10 +460,14 @@ def main():
         have_p = re.sub(r"\D", "", x["phone"])[-10:]
         x["more_emails"] = [e for e in sc.get("emails", []) if e != x["email"].lower()]
         x["more_phones"] = [p for p in sc.get("phones", []) if p != have_p]
+    for x, r in zip(out, recs):                       # a social page given as the "website" joins the social links
+        w = r.get("web", "")
+        if is_social(w) and w.rstrip("/") not in {l["url"].rstrip("/") for l in x["social"]}:
+            x["social"] = x["social"] + [{"url": w, "label": "Social page"}]
     kid_n = {}
     for x in out:
         k = x["org_key"] or x["id"]
-        kid_n[k] = kid_n.get(k, 0) + (1 if "school" in x["factors"] else 0)
+        kid_n[k] = kid_n.get(k, 0) + (1 if "school" in x["factors"] and not x["org_listing"] else 0)
     for x in out:
         x["org_kids"] = kid_n[x["org_key"] or x["id"]]
         x["points"] = talking_points(x)

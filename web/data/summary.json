@@ -1,42 +1,42 @@
 {
- "built": "2026-12-12",
+ "built": "2026-12-18",
  "fetched": "2026-12-11",
  "directory_total": 534,
- "count": 429,
+ "count": 427,
  "raw_listings": 534,
  "tiers": {
-  "Hot": 34,
-  "Warm": 107,
-  "Cold": 288
+  "Hot": 33,
+  "Warm": 105,
+  "Cold": 289
  },
  "trait_counts": {
-  "school": 110,
+  "school": 109,
   "academics": 6,
   "nonverbal": 8,
   "behavioral": 77,
   "edu": 124
  },
  "factor_counts": {
-  "org_size": 55,
+  "org_size": 47,
   "groups": 11,
-  "rc_reach": 233,
+  "rc_reach": 232,
   "website": 48,
   "social": 96,
   "multi_listing": 77,
-  "school": 110,
+  "school": 109,
   "academics": 6,
   "edu": 124,
   "behavioral": 77,
   "nonverbal": 8,
   "virtual": 14,
-  "recent": 85,
+  "recent": 84,
   "accepting": 3,
-  "target_community": 157,
+  "target_community": 156,
   "thin": 9,
   "adult_only": 46
  },
  "community_counts": {
-  "hispanic": 133,
+  "hispanic": 132,
   "korean": 17,
   "vietnamese": 10,
   "south_asian": 2
@@ -225,41 +225,41 @@
  "max_score": 11,
  "min_score": -7,
  "located": {
-  "zip": 333,
+  "zip": 331,
   "rc_guess": 87,
   "out_of_state": 2,
   "none": 7
  },
  "by_rc": {
   "Central Valley": {
-   "total": 77,
-   "Hot": 7,
+   "total": 76,
+   "Hot": 6,
    "Warm": 25,
    "Cold": 45
   },
   "East Bay": {
-   "total": 102,
+   "total": 101,
    "Hot": 9,
-   "Warm": 33,
+   "Warm": 32,
    "Cold": 60
   },
   "Eastern LA": {
-   "total": 136,
+   "total": 135,
    "Hot": 16,
-   "Warm": 55,
-   "Cold": 65
+   "Warm": 53,
+   "Cold": 66
   },
   "Frank Lanterman": {
-   "total": 124,
+   "total": 123,
    "Hot": 15,
-   "Warm": 51,
+   "Warm": 50,
    "Cold": 58
   },
   "North LA County": {
-   "total": 132,
+   "total": 131,
    "Hot": 12,
-   "Warm": 57,
-   "Cold": 63
+   "Warm": 55,
+   "Cold": 64
   },
   "Redwood Coast": {
    "total": 49,
@@ -268,16 +268,16 @@
    "Cold": 27
   },
   "San Diego": {
-   "total": 116,
+   "total": 115,
    "Hot": 14,
-   "Warm": 45,
-   "Cold": 57
+   "Warm": 43,
+   "Cold": 58
   },
   "San Gabriel/Pomona": {
    "total": 136,
    "Hot": 14,
-   "Warm": 51,
-   "Cold": 71
+   "Warm": 50,
+   "Cold": 72
   },
   "Valley Mountain": {
    "total": 50,
@@ -286,51 +286,51 @@
    "Cold": 25
   },
   "Inland": {
-   "total": 144,
+   "total": 143,
    "Hot": 15,
-   "Warm": 45,
+   "Warm": 44,
    "Cold": 84
   },
   "South Central LA": {
-   "total": 109,
+   "total": 108,
    "Hot": 11,
-   "Warm": 42,
-   "Cold": 56
+   "Warm": 40,
+   "Cold": 57
   },
   "Harbor": {
-   "total": 123,
+   "total": 122,
    "Hot": 16,
-   "Warm": 52,
+   "Warm": 51,
    "Cold": 55
   },
   "Orange County": {
-   "total": 162,
+   "total": 161,
    "Hot": 13,
-   "Warm": 63,
-   "Cold": 86
+   "Warm": 61,
+   "Cold": 87
   },
   "San Andreas": {
    "total": 77,
    "Hot": 6,
-   "Warm": 26,
-   "Cold": 45
+   "Warm": 25,
+   "Cold": 46
   },
   "Westside": {
-   "total": 125,
+   "total": 124,
    "Hot": 15,
-   "Warm": 45,
+   "Warm": 44,
    "Cold": 65
   },
   "Alta California": {
    "total": 88,
    "Hot": 6,
-   "Warm": 23,
-   "Cold": 59
+   "Warm": 22,
+   "Cold": 60
   },
   "Far Northern": {
-   "total": 49,
+   "total": 48,
    "Hot": 7,
-   "Warm": 17,
+   "Warm": 16,
    "Cold": 25
   },
   "Golden Gate": {
@@ -340,21 +340,21 @@
    "Cold": 46
   },
   "Kern": {
-   "total": 72,
-   "Hot": 7,
+   "total": 71,
+   "Hot": 6,
    "Warm": 34,
    "Cold": 31
   },
   "North Bay": {
-   "total": 74,
+   "total": 73,
    "Hot": 8,
-   "Warm": 27,
-   "Cold": 39
+   "Warm": 25,
+   "Cold": 40
   },
   "Tri Counties": {
-   "total": 74,
+   "total": 73,
    "Hot": 11,
-   "Warm": 34,
+   "Warm": 33,
    "Cold": 29
   }
  },

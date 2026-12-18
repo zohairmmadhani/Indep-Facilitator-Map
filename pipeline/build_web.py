@@ -7,7 +7,9 @@ Turn pipeline output + the app template into shippable web files.
 
 Run after pipeline/build.py:  python pipeline/build_web.py
 """
-import json, os
+import json, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import config as C
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web")
@@ -30,15 +32,17 @@ def sheet(embedded):
                         "points": f.get("wlabel") or ("+%d" % f["w"] if f["w"] >= 0 else str(f["w"])),
                         "rule": f["rule"], "n": sm["factor_counts"].get(f["k"], 0)} for f in sm["factors"]]
     meta["source"] = sm["sources"]["sdp_network"]["url"]
+    own = re.compile(C.OWN_FAMILY, re.I)
+    mark = lambda items: [dict(i, own=1) if i.get("q") and own.search(i["q"]) else i for i in items]
     rows = [{"id": x["id"], "tier": x["tier"], "score": x["score"], "name": x["name"], "org": x["org"],
              "email": x["email"], "phone": x["phone"], "city": x["city"], "n": x["org_size"],
              "kids": x["org_kids"], "groups": x["flags"]["groups"], "langs": ", ".join(l for l in x["langs"] if l != "Regional Centers" and l not in RC_NAMES),
              "rc": x["rc_count"], "web": x["web"], "profile": x["profile"],
-             "acct": x["org_key"] or x["id"], "points": x["points"], "needs": x["needs"],
+             "acct": x["org_key"] or x["id"], "points": mark(x["points"]), "needs": mark(x["needs"]),
              "email2": ", ".join(x["more_emails"]), "phone2": ", ".join(x["more_phones"]),
              "social": [l["url"] for l in x["social"]],
              "rate": x["cost"], "rcs": x["rcs"], "trained": x["trained_year"] or "",
-             "county": x["county"], "zip": x["zip"],
+             "county": x["county"], "zip": x["zip"], "orglisting": bool(x.get("org_listing")),
              # what the profile says, as short keys (used by the chat's filters)
              "says": [k for k in ("school", "academics", "edu", "behavioral", "nonverbal", "virtual", "capacity") if x["pts"].get(k)]
                      + [k for k in ("recent", "adult_only", "thin") if x["flags"].get(k)]}
