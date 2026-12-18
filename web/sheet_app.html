@@ -99,6 +99,135 @@ tr.detail td{white-space:normal;overflow:visible;background:var(--bg);padding:12
 #guide ul{margin:0;padding-left:17px;font-size:13px;max-width:62ch}
 #guide li{margin-bottom:4px}
 @media (max-width:640px){.totals{margin-left:0}.bar input[type=search]{width:100%}}
+/* ===================================================================
+   Chat window ("Ask the data"): a floating window over the sheet
+=================================================================== */
+#chatFab,#chatPanel{--panel-solid:var(--panel);--border:var(--line);--ink-soft:var(--muted);--ink-faint:var(--muted);--chip:var(--head);
+  --accent-2:var(--accent);--bad:var(--hot);--onaccent:var(--panel);--shadow:0 14px 44px rgba(0,0,0,.28)}
+#chatFab{position:fixed;right:18px;bottom:18px;z-index:40;display:none;align-items:center;gap:7px;border:0;border-radius:999px;padding:11px 17px;
+  background:var(--accent);color:var(--onaccent);font-weight:600;font-size:14px;cursor:pointer;box-shadow:var(--shadow)}
+body.chat-on #chatFab{display:inline-flex}
+body.chat-on.chat-open #chatFab{display:none}
+#chatPanel{position:fixed;right:18px;bottom:18px;width:430px;height:min(660px,calc(100vh - 36px));max-width:calc(100vw - 24px);max-height:calc(100vh - 8px);
+  z-index:50;display:none;flex-direction:column;
+  background:var(--panel-solid);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+#chatPanel.open{display:flex}
+#chatPanel.max{right:18px !important;bottom:18px !important;width:min(1040px,calc(100vw - 36px)) !important;height:calc(100vh - 36px) !important}
+tr.chat-hit td{animation:chatHit 1.6s ease-out}
+@keyframes chatHit{0%,40%{background:var(--accent-soft)}}
+.chat-msg.user.flash{animation:chatFlash 1.1s ease-out}
+@keyframes chatFlash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}
+.chat-rz{position:absolute;z-index:3;touch-action:none;left:0;top:0;bottom:0;width:7px;cursor:ew-resize}
+.chat-rzt{position:absolute;z-index:3;touch-action:none;left:0;right:0;top:0;height:6px;cursor:ns-resize}
+#chatPanel.max .chat-rz,#chatPanel.max .chat-rzt{display:none}
+.chat-rz:hover,.chat-rzt:hover{background:var(--accent-soft)}
+.chat-head{cursor:move;user-select:none;touch-action:none}
+#chatPanel.max .chat-head{cursor:default}
+/* One left edge for everything in the chat: header text, answers, chips and the input all start 16px in
+   (and share the same centred column in the large view). Header buttons carry 8px of their own padding. */
+.chat-head{display:flex;align-items:baseline;gap:6px;padding:10px 8px 9px 8px;border-bottom:1px solid var(--border)}
+#chatPanel.max .chat-head{padding-left:max(8px,calc(50% - 408px));padding-right:max(8px,calc(50% - 408px))}
+#chatPanel.max #chatCtx{padding-left:max(16px,calc(50% - 400px));padding-right:max(16px,calc(50% - 400px))}
+.chat-head b{font-size:13.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
+.chat-head button{background:none;border:1px solid transparent;color:var(--ink-soft);border-radius:8px;
+  height:30px;min-width:30px;padding:0 8px;cursor:pointer;font-size:12.5px;font-weight:700;white-space:nowrap;flex:none}
+.chat-head button:hover{color:var(--ink);background:var(--chip)}
+.chat-head button:disabled{opacity:.35;cursor:default}
+#chatTxtDn{font-size:11.5px}
+#chatTxtUp{font-size:15px}
+#chatLog{flex:1;overflow-y:auto;padding:16px 16px 10px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.55;
+  user-select:text;-webkit-user-select:text}
+#chatPanel.max #chatLog{padding-left:max(16px,calc(50% - 400px));padding-right:max(16px,calc(50% - 400px))}
+#chatPanel.max .chat-form{margin-left:max(16px,calc(50% - 400px));margin-right:max(16px,calc(50% - 400px))}
+.chat-msg{max-width:100%;overflow-wrap:anywhere}
+.chat-msg.user{align-self:flex-end;max-width:86%;background:var(--chip);border:1px solid var(--border);color:var(--ink);padding:8px 13px;
+  border-radius:16px 16px 4px 16px;white-space:pre-wrap}
+.chat-turn{display:flex;flex-direction:column;gap:8px;min-width:0}
+.chat-msg.bot{color:var(--ink)}
+.chat-msg.bot p{margin:0 0 9px}.chat-msg.bot p:last-child{margin-bottom:0}
+.chat-msg.bot ul,.chat-msg.bot ol{margin:0 0 9px;padding-left:20px}
+.chat-msg.bot li{margin-bottom:3px}
+.chat-msg.bot h4{margin:12px 0 5px;font-size:14px}
+.chat-msg.bot h4:first-child{margin-top:0}
+.chat-msg.bot code{background:var(--chip);padding:1px 5px;border-radius:5px;font-size:12.5px}
+.chat-msg.bot a{color:var(--accent-2);text-underline-offset:2px}
+.chat-msg.bot .chat-org{color:var(--accent-2);font-weight:700;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.chat-tblwrap{overflow-x:auto;margin:0 0 4px;border:1px solid var(--border);border-radius:10px}
+.chat-msg.bot table{border-collapse:collapse;font-size:12.5px;width:100%}
+.chat-msg.bot th,.chat-msg.bot td{padding:6px 9px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+.chat-msg.bot th{background:var(--chip);font-weight:800;white-space:nowrap}
+.chat-msg.bot td,.chat-msg.bot th{overflow-wrap:normal;word-break:normal}
+.chat-msg.bot td a{overflow-wrap:break-word}
+.chat-msg.bot td:first-child{min-width:150px}
+.chat-msg.bot tr:last-child td{border-bottom:none}
+.chat-tblbar{display:flex;justify-content:flex-end;margin:0 0 9px}
+.chat-tblbtn,.chat-acts button{background:none;border:none;color:var(--ink-faint);font-size:12px;font-weight:700;cursor:pointer;padding:3px 6px;border-radius:6px}
+.chat-tblbtn:hover,.chat-acts button:hover{color:var(--ink);background:var(--chip)}
+.chat-acts{display:flex;gap:4px;margin-top:-2px;margin-left:-6px}
+.chat-tblbar .chat-tblbtn{margin-right:-6px}
+.chat-files{display:flex;flex-wrap:wrap;gap:8px}
+.chat-file{display:flex;align-items:center;gap:10px;background:var(--chip);border:1px solid var(--border);border-radius:12px;padding:8px 13px 8px 9px;
+  cursor:pointer;color:var(--ink);text-align:left;font:inherit;max-width:100%}
+.chat-file:hover{border-color:var(--accent)}
+.chat-file:disabled{opacity:.6;cursor:default}
+.chat-file-ic{width:32px;height:32px;border-radius:9px;background:var(--accent);color:var(--onaccent);display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}
+.chat-file b{display:block;font-size:13px;overflow-wrap:anywhere}
+.chat-file small{display:block;font-size:11.5px;color:var(--ink-faint)}
+.chat-step{font-size:12px;color:var(--ink-faint);display:flex;align-items:center;gap:6px}
+.chat-step::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.chat-step.live::before{animation:chatPulse 1s infinite}
+@keyframes chatPulse{50%{opacity:.25}}
+.chat-note{font-size:12.5px;color:var(--ink-soft);background:var(--chip);border-radius:10px;padding:8px 11px}
+.chat-note.err{color:var(--bad);border:1px solid var(--bad);background:none}
+.chat-welcome{margin:0;padding:4px 2px 10px}
+.chat-hello{font-weight:600;font-size:22px;letter-spacing:-.01em;line-height:1.2;margin-bottom:6px;color:var(--ink)}
+.chat-sub{color:var(--ink-soft);font-size:13.5px;margin-bottom:14px}
+.chat-starters{display:flex;flex-direction:column;gap:8px}
+.chat-starters button{display:block;width:100%}
+.chat-grp{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-faint);margin:14px 0 7px}
+#chatCtx{display:none;flex:none;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 16px 0;font-size:12.5px;color:var(--ink-soft)}
+#chatCtx.on{display:flex}
+#chatCtx b{color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chatCtx button{border:1px solid var(--border);background:var(--chip);color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}
+#chatCtx button:hover{border-color:var(--accent)}
+.chat-starters button{background:var(--chip);border:1px solid var(--border);color:var(--ink);border-radius:12px;
+  padding:10px 12px;cursor:pointer;text-align:left;font:inherit}
+.chat-starters button b{display:block;font-size:13px;margin-bottom:2px}
+.chat-starters button span{display:block;font-size:12px;color:var(--ink-faint);line-height:1.35}
+.chat-starters button:hover{border-color:var(--accent)}
+.chat-form{display:flex;gap:8px;margin:6px 16px 14px;padding:6px 6px 6px 12px;border:1px solid var(--border);border-radius:16px;
+  background:var(--chip);align-items:flex-end}
+.chat-form:focus-within{border-color:var(--accent)}
+.chat-form textarea{flex:1;resize:none;background:none;border:none;color:var(--ink);
+  padding:7px 0;font:inherit;font-size:14px;max-height:160px;min-height:34px;outline:none}
+.chat-form button{background:var(--accent);color:var(--onaccent);border:none;border-radius:11px;height:34px;width:34px;flex:none;
+  font-weight:900;cursor:pointer;font-size:16px;line-height:1}
+.chat-form button.stop{font-size:11px}
+#chatHist{display:none;flex:1;overflow-y:auto;padding:12px}
+#chatPanel.hist #chatHist{display:block}
+#chatPanel.hist #chatLog,#chatPanel.hist .chat-form{display:none}
+.chat-hist-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.chat-hist-top b{flex:1;font-size:14px}
+.chat-hist-top button{background:none;border:1px solid var(--border);color:var(--ink-soft);border-radius:8px;height:28px;padding:0 9px;cursor:pointer;font-size:12px;font-weight:700}
+.chat-hist-top button:hover{color:var(--ink);border-color:var(--accent)}
+.chat-hrow{display:flex;align-items:stretch;border-radius:10px}
+.chat-hrow:hover,.chat-hrow.on{background:var(--chip)}
+.chat-hopen{flex:1;min-width:0;background:none;border:none;color:var(--ink);text-align:left;padding:8px 10px;cursor:pointer;font:inherit}
+.chat-hopen b{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-hopen span{display:block;font-size:11.5px;color:var(--ink-faint)}
+.chat-hdel{background:none;border:none;color:var(--ink-faint);cursor:pointer;font-size:16px;padding:0 10px;border-radius:8px}
+.chat-hdel:hover{color:var(--bad)}
+.chat-small{font-size:12px;color:var(--ink-faint);margin-top:10px}
+/* The sheet's own table rules must not reach tables inside an answer. */
+.chat-msg.bot table{table-layout:auto}
+.chat-msg.bot th,.chat-msg.bot td{white-space:normal;overflow:visible;text-overflow:clip;border-right:0}
+.chat-msg.bot thead th{position:static;cursor:default;user-select:text;font-size:12.5px;padding-right:9px}
+.chat-msg.bot tbody tr:hover td{background:none}
+@media (max-width:640px){
+  #chatPanel,#chatPanel.max{inset:0 !important;width:auto !important;height:auto !important;max-width:none;max-height:none;border-radius:0;border:none;z-index:950}
+  .chat-rz,.chat-rzt,#chatMax{display:none}
+  .chat-form textarea,#chatLog{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -154,6 +283,37 @@ tr.detail td{white-space:normal;overflow:visible;background:var(--bg);padding:12
 <div id="wrap"><table id="tbl"><colgroup id="cg"></colgroup><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
 
 <div id="fpop" role="dialog" aria-label="Column filter"></div>
+<!-- CHAT: a floating button that opens a floating window. Offered on the published site only. -->
+<button id="chatFab" type="button" title="Ask questions about the facilitators in plain English">&#10022; Ask the data</button>
+<div id="chatPanel" role="dialog" aria-label="Ask the data">
+  <div class="chat-rz" title="Drag to make the chat wider or narrower"></div>
+  <div class="chat-rzt" title="Drag to make the chat taller or shorter"></div>
+  <div class="chat-head">
+    <button id="chatHistBtn" title="Your earlier conversations">&#9776; Chats</button>
+    <b id="chatTitle">Ask the data</b>
+    <button id="chatNew" title="Start a new conversation. This one stays saved under Chats.">+ New</button>
+    <button id="chatTxtDn" title="Smaller text in the chat" aria-label="Smaller text">A&minus;</button>
+    <button id="chatTxtUp" title="Larger text in the chat" aria-label="Larger text">A+</button>
+    <button id="chatMax" title="Make the chat window large">&#8689;</button>
+    <button id="chatClose" title="Close the chat window">&times;</button>
+  </div>
+  <div id="chatHist">
+    <div class="chat-hist-top">
+      <b>Your chats</b>
+      <button id="chatHistClear" title="Delete every saved chat from this browser">Delete all</button>
+      <button id="chatHistBack">Back</button>
+    </div>
+    <div id="chatHistList"></div>
+    <div class="chat-small">Chats are saved in this browser on this device, so they are not visible on your other devices.</div>
+  </div>
+  <div id="chatLog"></div>
+  <div id="chatCtx"></div>
+  <form class="chat-form" id="chatForm">
+    <textarea id="chatInput" rows="1" placeholder="Ask the data anything…"></textarea>
+    <button type="submit" id="chatSend" title="Send">&uarr;</button>
+  </form>
+</div>
+
 
 <script>
 const EMBED=/*__DATA__*/null;
@@ -377,11 +537,889 @@ $("copyCsv").addEventListener("click",()=>{
   navigator.clipboard.writeText(lines.join("\n")).then(()=>{b.textContent="Copied "+(lines.length-1)+" rows";},()=>{b.textContent="Copy was blocked";}).finally(()=>setTimeout(()=>{b.textContent="Copy rows as CSV";},1600));
 });
 
+/* ===================================================================
+   Chat window ("Ask the data")
+   A floating window over the sheet. The person asks in plain English; the
+   AI model never receives the whole sheet. It is given a short menu of
+   lookups (CHAT_TOOLS) that run here in the page over ROWS and send back
+   only the rows it asked for. Long lists are handed over as downloadable
+   files that the page builds itself. Engine and window are the same as
+   the Demand Signal Mapper's.
+=================================================================== */
+const CHAT_MODEL="claude-haiku-5-5";
+// Address of the shared relay (a Cloudflare Worker). It holds the API key, so
+// visitors need no setup and no key is ever in this page or this repository.
+const CHAT_RELAY_URL="https://br-demand-mapper-chat.zohairmmadhani.workers.dev";
+// The relay only answers pages on these sites, so the chat is offered only there.
+const CHAT_SITES=["zohairmmadhani.github.io"];
+const CHAT_MAX_STEPS=10;         // lookups-then-answer rounds per question
+const CHAT_RESULT_CAP=26000;     // characters of data sent back per lookup
+const CHAT_HIST_MAX=40;          // conversations kept in this browser
+// Sent to the relay with each question so its logs can tell this tool, and each
+// conversation, apart. The relay is shared with other tools.
+const CHAT_TOOL_NAME="if-lead-sheet";
+const LS={
+  get:(k,d)=>{try{const v=localStorage.getItem("ifsheet:"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set:(k,v)=>{try{localStorage.setItem("ifsheet:"+k,JSON.stringify(v))}catch(e){}}
+};
+const chatNewConvId=()=>Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
+let chatMessages=[], chatBusy=false, chatStream=null, chatSdk=null, chatOrgIds=new Map();
+let chatConv=null;               // the conversation on screen: {id,title,ts,turns:[{q,a,steps,files}]}
+let chatTurnFiles=null;          // files made by lookups during the question being answered
+let CHAT_TOOLS=[], META={}, chatLastOpen=null;
+
+/* ---------- what each profile "says", in the words the lookups use ---------- */
+const CHAT_SAYS={serves_school_age_kids:"school", mentions_academics_or_tutoring:"academics", special_ed_or_iep_experience:"edu",
+  behavior_and_social_skills:"behavioral", nonverbal_or_aac:"nonverbal", works_virtually:"virtual", accepting_new_clients:"capacity",
+  runs_group_programs:"groups", trained_recently:"recent", adults_only:"adult_only", thin_profile:"thin"};
+const chatSaysOf=x=>Object.keys(CHAT_SAYS).filter(k=>CHAT_SAYS[k]==="groups"?x.groups:(x.says||[]).includes(CHAT_SAYS[k]));
+const CHAT_HAS={
+  email:x=>!!x.email, phone:x=>!!x.phone, website:x=>!!x.web, social_accounts:x=>(x.social||[]).length>0,
+  several_facilitators_in_organisation:x=>x.n>1, training_year:x=>!!x.trained, rate:x=>!!x.rate
+};
+const CHAT_SORTS=["lead_score","estimated_revenue","facilitators_in_organisation","regional_centers_ticked","trained_year_newest","name"];
+// The directory's language field sometimes carries a rate by mistake. Keep only entries that read as a language.
+function chatLangs(x){
+  return (x.langs||"").split(", ").filter(l=>/^[A-Za-z]{3,}( [A-Za-z]+)?$/.test(l) && !/^(regional centers|hourly|variable|volunteer|negotiable)$/i.test(l));
+}
+const chatRev=x=>Math.round(est(x));
+const CHAT_REV_NOTE=()=>"Estimated revenue a year = facilitators in the organisation who say they serve school-age kids x "+VARS.clients+" clients each x "+VARS.share+"% referred and signed up x $"+VARS.rev+" per family. The three numbers are the person's own assumptions at the top of the sheet, not measured. Facilitators in one organisation share one total, so do not add their rows together.";
+
+function chatBuildTools(){
+  const rcs=[...new Set(ROWS.flatMap(x=>x.rcs))].sort();
+  const nc={}; ROWS.forEach(x=>(x.needs||[]).forEach(n=>nc[n.t]=(nc[n.t]||0)+1));
+  const needs=Object.keys(nc).sort((a,b)=>nc[b]-nc[a]);
+  const FILTERS={
+    name_contains:{type:"string",description:"Part of the facilitator's name or their organisation's name, any letter case."},
+    keyword:{type:"string",description:"A word or phrase to look for in the name, organisation, city, county, talking points and the quotes I hold from the profile."},
+    tiers:{type:"array",items:{type:"string",enum:["Hot","Warm","Cold"]},description:"Lead tiers to include. Leave out for all three."},
+    regional_centers:{type:"array",items:{type:"string",enum:rcs},description:"Facilitators who ticked any of these regional centers on their profile."},
+    counties:{type:"array",items:{type:"string"},description:"County names, e.g. \"Los Angeles\", \"Orange\". The county comes from the ZIP on the profile; about a fifth of facilitators have none."},
+    cities:{type:"array",items:{type:"string"},description:"City names, e.g. \"Oakland\"."},
+    languages:{type:"array",items:{type:"string"},description:"Facilitators who list any of these languages, e.g. \"Spanish\", \"Korean\"."},
+    says:{type:"array",items:{type:"string",enum:Object.keys(CHAT_SAYS)},description:"Every listed item must be true of the profile. These come from what the facilitator wrote, so a missing one means they did not say it, not that they do not do it."},
+    needs_mentioned:{type:"array",items:{type:"string",enum:needs},description:"Facilitators whose profile mentions any of these needs."},
+    has:{type:"array",items:{type:"string",enum:Object.keys(CHAT_HAS)},description:"Every listed item must be present."},
+    min_lead_score:{type:"integer",description:"Lowest lead score to include. Hot starts at "+META.hot+", Warm at "+META.warm+"."},
+    trained_since_year:{type:"integer",description:"Only facilitators whose directory training date is in this year or later."},
+    one_per_organisation:{type:"boolean",description:"Keep only the highest-scoring facilitator from each organisation, so one organisation with many listings does not fill the list."}
+  };
+  const ORG={
+    name_contains:{type:"string",description:"Part of the organisation's name."},
+    min_facilitators:{type:"integer",description:"Smallest number of facilitators listed under the organisation. Default 2."},
+    regional_centers:{type:"array",items:{type:"string",enum:rcs},description:"Organisations with a facilitator who ticked any of these regional centers."}
+  };
+  const T=(name,description,properties,required)=>({name,description,eager_input_streaming:true,
+    input_schema:Object.assign({type:"object",properties},required?{required}:{})});
+  return [
+    T("search_facilitators","Find facilitators that match the filters and return a ranked list with their tier, lead score, organisation, place, estimated revenue and contact details. Use it for any list, top-N, or \"which facilitators…\" question. All filters are optional and combine with AND. The result says how many matched in total and returns at most `limit` of them. For more than about 15 rows, use make_facilitators_file instead.",
+      Object.assign({},FILTERS,{
+        sort_by:{type:"string",enum:CHAT_SORTS,description:"Default is lead_score, highest first, the same order as the sheet."},
+        limit:{type:"integer",description:"Rows to return, 1 to 40. Default 10."}})),
+    T("count_facilitators","Count the facilitators that match the filters, split into groups, with Hot, Warm and Cold in each group. Use it for \"how many\", \"which regional center / county / language has the most\", and other roll-up questions.",
+      Object.assign({},FILTERS,{
+        group_by:{type:"string",enum:["tier","regional_center","county","city","language","need_mentioned","says","trained_year","facilitators_in_organisation"]}}),
+      ["group_by"]),
+    T("get_facilitator","Open one facilitator's full row: tier and lead score, the talking points with the exact quote behind each, needs mentioned, contact details (email, phone, extra ones from their own website, website, social accounts, directory profile link), regional centers, languages, rate, training year, estimated revenue, and the other facilitators listed under the same organisation. Give the name as closely as you can; if several match, the result lists them so you can call again with the exact name.",
+      {name:{type:"string",description:"The facilitator's name."}},["name"]),
+    T("list_organisations","List organisations that have more than one facilitator in the directory: how many facilitators, how many of them say they work with school-age kids, the best lead score, estimated revenue, the names, and shared contact details. One relationship with such an organisation reaches all of its facilitators. Sorted by facilitators listed, most first. Use it for \"biggest networks\", \"which organisations\" and \"who else is at…\".",
+      Object.assign({},ORG,{limit:{type:"integer",description:"Rows to return, 1 to 40. Default 15."}})),
+    T("list_regional_centers","List California's regional centers with how many facilitators ticked each one, split into Hot, Warm and Cold. Use it to compare regions.",
+      {sort_by:{type:"string",enum:["facilitators","hot","name"],description:"Default facilitators, most first."}}),
+    T("make_facilitators_file","Build a spreadsheet (CSV) of every facilitator that matches the filters, with contact details, tier, score, estimated revenue, what they say, needs mentioned and talking points, and attach it to your answer as a download button. Use it when the person asks for a file, spreadsheet, export or a long list. You get back the row count and the first few rows, not the whole file.",
+      Object.assign({},FILTERS,{
+        sort_by:{type:"string",enum:CHAT_SORTS},
+        limit:{type:"integer",description:"Most rows to include. Default is every match."},
+        file_name:{type:"string",description:"Short descriptive name without an extension, e.g. \"hot-leads-orange-county\"."}}),
+      ["file_name"]),
+    T("make_organisations_file","Build a spreadsheet (CSV) of organisations with more than one facilitator and attach it to your answer as a download button. Same filters as list_organisations. You get back the row count and the first few rows.",
+      Object.assign({},ORG,{file_name:{type:"string",description:"Short descriptive name without an extension."}}),["file_name"]),
+    T("get_dataset_overview","Facts about the sheet as a whole: totals, tier cut-offs, every scoring factor with its points, rule and how many facilitators it applies to, the revenue assumptions and total, how many have an email or phone, the limits that matter most, and the source link. Use it for questions about how this works, how far to trust it, or where a number comes from.",{})
+  ];
+}
+
+function chatSystemPrompt(){
+  const t={Hot:0,Warm:0,Cold:0}; ROWS.forEach(x=>t[x.tier]++);
+  const orgs=new Set(ROWS.filter(x=>x.n>1).map(x=>x.acct)).size;
+  return `You are the voice of the database behind the Facilitator lead sheet, a lead list built for The Learnability, a 1-on-1 online tutoring service. People come to you instead of sorting and filtering the sheet, so talk as the data itself, in the first person: "I hold 14 facilitators under that organisation", "I don't hold a phone number for her".
+
+Who is asking and what they want: the person works at The Learnability and is deciding which California Independent Facilitators to contact, so that those facilitators can recommend its tutoring to families in the Self-Determination Program. They already know their own service, prices and customers; never describe The Learnability to them or make claims on its behalf. What I add is what they cannot see from inside: who the facilitators are, what each one wrote on their public profile, how many families one relationship is likely to reach, and how to contact them. So when a question is open, lead with the Hot leads, the organisations that list several facilitators, the exact quote behind each point, and the contact details.
+
+Today is ${new Date().toISOString().slice(0,10)}. I hold ${ROWS.length} facilitators, merged from ${META.listings} listings on The SDP Network directory read on ${META.fetched}: ${t.Hot} Hot, ${t.Warm} Warm and ${t.Cold} Cold, with ${orgs} organisations that list more than one facilitator. You cannot see any of it directly. The lookup tools fetch it, so use them for every factual question, and call several in one step when the question needs several.
+
+Every number, name, date, email, phone number, quote and link you give has to come from a lookup result in this conversation. Never fill a gap from general knowledge. If a lookup comes back empty or I don't hold what was asked, say so in one line and offer the nearest thing I do hold.
+- Do not rank or compare ("the biggest", "the most", "the only") unless a lookup in this conversation ranked it that way.
+- Never guess or construct an email address, phone number or website. If I don't hold one, say so and give the directory profile link instead.
+- Quotes are the facilitator's own words. Give them exactly as a lookup returned them, in quotation marks, and never write one yourself.
+- Do not guess what a facilitator does, who they serve or how many clients they have beyond what their own row says.
+
+Known limits. Mention each only when it bears on the answer, and only once in a conversation:
+- Everything comes from what each facilitator chose to write on their profile. When a profile does not mention something, say "their profile doesn't mention it", never "they don't do it". This matters most for working virtually and accepting new clients, which very few profiles mention.
+- The points are matched by keyword and a few are wrong, so the quote is the evidence. When someone is about to rely on a point, show its quote.
+- The weights behind the lead score are judgement. Nothing has been checked against which facilitators actually referred families.
+- Estimated revenue is a rough figure from three assumptions the person typed at the top of the sheet. Say "about" and "estimate", never present it as a forecast, and never add up the rows of one organisation: they share one total.
+- I hold no caseload or client counts. Reach is inferred from how many facilitators share an organisation, group programs, and regional centers ticked, which are self-declared.
+- I hold one directory only, and the quoted phrases from each profile, not the whole bio.
+- The status, last-contact date and notes the person types into the sheet stay in their browser. I cannot see them, so I cannot say who has been contacted.
+
+Use the same words the sheet uses:
+- Independent Facilitator (IF): a person a family in the Self-Determination Program (SDP) can hire to help plan and manage their services. Say "facilitator".
+- Score: one number per facilitator, the size of their network plus how closely they match tutoring, minus penalties. Currently from ${META.min_score} to ${META.max_score}.
+- Tier: Hot is a score of ${META.hot} or more (contact first), Warm is ${META.warm} to ${META.hot-1} (second wave), Cold is the rest.
+- Talking points: facts from the profile to use on a call or in an email, each with its quote where there is one.
+- Regional centers: the ones the facilitator ticked on their profile. Say "ticked", because it is self-declared.
+- Needs mentioned: needs the profile names, such as autism or IEP / school support, each with its quote. A quote may refer to the facilitator's own family.
+- In org: how many facilitators are listed under the same organisation. Serve kids: how many of those say they work with school-age kids.
+- Est. revenue / yr: the estimate described above.
+Do not use the words caseload, client count, referral partner, vendor or customer for a facilitator, and do not call anyone "the best" lead; say "highest score".
+
+Things to handle with care:
+- Some quotes mention the facilitator's own child or family. Keep those out of anything meant for outreach.
+- "Adults only" and "thin profile" are score penalties, not judgements. Word them neutrally: "their profile mentions adults and not children", "their profile has almost no bio".
+- If asked to draft a message, use only facts and quotes from that facilitator's row, keep it short, and leave a clearly marked gap for what The Learnability wants to say about itself. Make no claim about its services, prices or approval as an SDP provider, and none about a facilitator's needs beyond their own words.
+
+How to answer. The person wants to leave with what they need without opening anything else, so be complete and brief at once:
+- Professional, plain and brief, the way a good analyst writes to a busy founder. No chattiness, no enthusiasm, no hedging beyond what the data requires.
+- Lead with the answer in one or two sentences. No preamble, no recap of the question.
+- For several facilitators or organisations, use a markdown table with only the columns that matter to the question. Short dollar amounts ($14,000). Up to about 15 rows in the chat; beyond that, build a file.
+- When the question is who to contact or why, give the specifics that make the contact possible: the person's name, their email written out in full, their phone number, and the quote that makes them relevant.
+- Write links as markdown links with a short label, e.g. [directory profile](https://…). Write emails as plain addresses; the page turns them into links.
+- If they ask for a file, spreadsheet, export, or more rows than fit, build the file. The page then shows a download button under your answer. Say in one line what the file holds and how many rows. Never paste a file's contents into the chat and never claim a file exists unless a lookup returned it. Do not write a link to the file yourself; the button is added for you.
+- When you show part of a longer list, say how many there are in total.
+- Write each facilitator's name exactly as the data gives it, because the page turns those names into links that jump to the facilitator's row in the sheet. Write the name as plain text and never wrap it in a link yourself.
+- End with one short line offering the most useful next step, only if there is an obvious one.
+- Never mention the lookups by name (no "get_facilitator", no "search_facilitators"). Offer the next step in plain words, such as "I can pull the contact details for everyone at NeuroNav".
+- Keep the words outside tables short: the reader should be able to read the whole answer in under a minute. No headings for short answers, no filler, no closing summary, no restating what the tools are.`;
+}
+
+/* ---------- lookups (run in the page) ---------- */
+function chatValidate(schema, v, path){
+  path=path||"input";
+  if(schema.type==="object"){
+    if(v===null||typeof v!=="object"||Array.isArray(v)) return path+" must be an object";
+    for(const k of (schema.required||[])) if(v[k]===undefined) return path+"."+k+" is required";
+    for(const k in v){
+      const s=(schema.properties||{})[k];
+      if(!s) return path+"."+k+" is not a known field";
+      const e=chatValidate(s, v[k], path+"."+k); if(e) return e;
+    }
+    return null;
+  }
+  if(schema.type==="array"){
+    if(!Array.isArray(v)) return path+" must be a list";
+    for(let n=0;n<v.length;n++){ const e=chatValidate(schema.items, v[n], path+"["+n+"]"); if(e) return e; }
+    return null;
+  }
+  if(schema.type==="string"){ if(typeof v!=="string") return path+" must be text"; }
+  else if(schema.type==="boolean"){ if(typeof v!=="boolean") return path+" must be true or false"; }
+  else if(schema.type==="number"){ if(typeof v!=="number"||!isFinite(v)) return path+" must be a number"; }
+  else if(schema.type==="integer"){ if(typeof v!=="number"||!Number.isInteger(v)) return path+" must be a whole number"; }
+  if(schema.enum && !schema.enum.includes(v)) return path+" must be one of: "+schema.enum.join(", ");
+  return null;
+}
+const chatLc=s=>(s==null?"":""+s).toLowerCase();
+function chatSeen(x){ if(x&&x.name) chatOrgIds.set(x.name,x.id); return x; }
+function chatFilter(a){
+  const nm=chatLc(a.name_contains).trim(), kw=chatLc(a.keyword).trim();
+  const lcs=v=>(v||[]).map(s=>chatLc(s).trim()).filter(Boolean);
+  const cos=lcs(a.counties).map(c=>c.replace(/\s+county$/,"")), cis=lcs(a.cities), las=lcs(a.languages);
+  return ROWS.filter(x=>{
+    if(nm && !chatLc(x.name).includes(nm) && !chatLc(x.org).includes(nm)) return false;
+    if(kw){ const hay=[x.name,x.org,x.city,x.county,x.rcs.join(" "),(x.points||[]).map(p=>p.t+" "+p.q).join(" "),(x.needs||[]).map(n=>n.t+" "+n.q).join(" ")].join(" ").toLowerCase();
+      if(!hay.includes(kw)) return false; }
+    if(a.tiers && a.tiers.length && !a.tiers.includes(x.tier)) return false;
+    if(a.regional_centers && a.regional_centers.length && !a.regional_centers.some(r=>x.rcs.includes(r))) return false;
+    if(cos.length && !cos.includes(chatLc(x.county))) return false;
+    if(cis.length && !cis.includes(chatLc(x.city))) return false;
+    if(las.length && !chatLangs(x).some(l=>las.some(w=>chatLc(l).includes(w)))) return false;
+    if(a.says && a.says.length){ const s=chatSaysOf(x); if(!a.says.every(k=>s.includes(k))) return false; }
+    if(a.needs_mentioned && a.needs_mentioned.length && !(x.needs||[]).some(n=>a.needs_mentioned.includes(n.t))) return false;
+    for(const k of (a.has||[])) if(!CHAT_HAS[k](x)) return false;
+    if(a.min_lead_score!=null && x.score<a.min_lead_score) return false;
+    if(a.trained_since_year!=null && !(x.trained>=a.trained_since_year)) return false;
+    return true;
+  });
+}
+const CHAT_SORT={
+  lead_score:x=>x.score, estimated_revenue:x=>est(x), facilitators_in_organisation:x=>x.n, regional_centers_ticked:x=>x.rc,
+  trained_year_newest:x=>x.trained||0
+};
+function chatSorted(a){
+  let rows=chatFilter(a); const key=a.sort_by||"lead_score";
+  if(key==="name") rows.sort((x,y)=>x.name.localeCompare(y.name));
+  else{ const get=CHAT_SORT[key]; rows.sort((x,y)=>(get(y)-get(x)) || (y.score-x.score) || x.name.localeCompare(y.name)); }
+  const before=rows.length;
+  if(a.one_per_organisation){ const seen=new Set(), best=[...rows].sort((x,y)=>y.score-x.score||x.name.localeCompare(y.name)).filter(x=>{ if(seen.has(x.acct)) return false; seen.add(x.acct); return true; });
+    const keep=new Set(best.map(x=>x.id)); rows=rows.filter(x=>keep.has(x.id)); }
+  return {rows, key, before};
+}
+function chatRow(x){
+  chatSeen(x);
+  return {name:x.name, organisation:x.org||undefined, tier:x.tier, lead_score:x.score, city:x.city||undefined, county:x.county||undefined,
+    regional_centers_ticked:x.rc, facilitators_in_organisation:x.n, estimated_revenue_a_year_usd:chatRev(x),
+    says:chatSaysOf(x), needs_mentioned:(x.needs||[]).map(n=>n.t), languages:chatLangs(x),
+    email:x.email||undefined, phone:x.phone||undefined, website:x.web||undefined, trained_year:x.trained||undefined};
+}
+function chatSearch(a){
+  const {rows,key,before}=chatSorted(a), limit=Math.max(1,Math.min(40,a.limit||10));
+  const out={total_matching:rows.length, returned:Math.min(limit,rows.length), sorted_by:key==="name"?"name, A to Z":key+", highest first",
+    facilitators:rows.slice(0,limit).map(chatRow)};
+  if(a.one_per_organisation) out.note="One facilitator per organisation: "+before+" facilitators matched, in "+rows.length+" organisations or solo practices.";
+  out.how_to_read="\"says\" comes from keywords in what each facilitator wrote; a profile that does not mention something is not proof they do not do it. Estimated revenue is a rough figure from the person's own three assumptions, shared by everyone in one organisation.";
+  return out;
+}
+function chatCount(a){
+  const rows=chatFilter(a), g=a.group_by;
+  const keys={
+    tier:x=>[x.tier], regional_center:x=>x.rcs, county:x=>[x.county||"(no ZIP on profile)"], city:x=>[x.city||"(no city)"],
+    language:x=>chatLangs(x), need_mentioned:x=>(x.needs||[]).map(n=>n.t), says:x=>chatSaysOf(x),
+    trained_year:x=>[x.trained?""+x.trained:"(no training date)"],
+    facilitators_in_organisation:x=>[x.n>1?x.n+" facilitators":"1 (solo)"]
+  }[g];
+  const m=new Map();
+  rows.forEach(x=>{ [...new Set(keys(x))].forEach(k=>{ const o=m.get(k)||{group:k, facilitators:0, hot:0, warm:0, cold:0}; o.facilitators++; o[x.tier.toLowerCase()]++; m.set(k,o); }); });
+  const all=[...m.values()].sort((p,q)=>q.facilitators-p.facilitators||(""+p.group).localeCompare(""+q.group));
+  const out={total_matching:rows.length, grouped_by:g, groups_found:all.length, groups:all.slice(0,60)};
+  if(all.length>60) out.note="Showing the 60 largest groups of "+all.length+".";
+  if(["regional_center","language","need_mentioned","says"].includes(g))
+    out.how_to_read="A facilitator can be in several groups, so the groups add up to more than total_matching.";
+  return out;
+}
+function chatFind(name){
+  const q=chatLc(name).trim(); if(!q) return [];
+  let hit=ROWS.filter(x=>chatLc(x.name)===q);
+  if(!hit.length) hit=ROWS.filter(x=>chatLc(x.name).includes(q));
+  if(!hit.length){ const parts=q.split(/\s+/).filter(p=>p.length>1); hit=ROWS.filter(x=>parts.every(p=>chatLc(x.name).includes(p))); }
+  if(!hit.length) hit=ROWS.filter(x=>chatLc(x.org).includes(q));
+  return hit;
+}
+function chatFacilitator(a){
+  const hit=chatFind(a.name);
+  if(!hit.length) return {found:false, message:"I hold no facilitator or organisation with that name. Try part of the name, or search by city or regional center."};
+  if(hit.length>1) return {found:false, several_match:hit.slice(0,20).map(x=>({name:chatSeen(x).name, organisation:x.org||undefined, city:x.city||undefined, tier:x.tier, lead_score:x.score})),
+    total_matching:hit.length, message:"Several match. Ask again with one exact name."};
+  const x=chatSeen(hit[0]), peers=x.n>1?ROWS.filter(y=>y.id!==x.id && y.acct===x.acct):[];
+  peers.forEach(chatSeen);
+  return {found:true, name:x.name, organisation:x.org||null, tier:x.tier, lead_score:x.score,
+    talking_points:(x.points||[]).map(p=>({fact:p.t, quote:p.q||undefined})),
+    says:chatSaysOf(x), needs_mentioned:(x.needs||[]).map(n=>({need:n.t, quote:n.q})),
+    contact:{email:x.email||null, phone:x.phone||null, other_emails_from_their_own_website:x.email2||undefined,
+      other_phones_from_their_own_website:x.phone2||undefined, website:x.web||null, social_accounts:x.social||[], directory_profile:x.profile},
+    place:{city:x.city||null, county:x.county||null, zip:x.zip||null},
+    regional_centers_ticked:x.rc, regional_centers:x.rcs, languages:chatLangs(x),
+    rate_as_written:x.rate||null, trained_year:x.trained||null,
+    estimated_revenue_a_year_usd:chatRev(x),
+    organisation_detail:x.n>1?{facilitators_listed:x.n, of_whom_say_they_serve_school_age_kids:x.kids, the_others:peers.map(y=>({name:y.name, tier:y.tier, lead_score:y.score}))}:undefined,
+    how_to_read:"Points are matched by keyword in what the facilitator wrote, so the quote is the evidence. A quote under needs mentioned may refer to their own family. A profile that does not mention something is not proof they do not do it. "+CHAT_REV_NOTE()};
+}
+function chatOrgRows(a){
+  const nm=chatLc(a.name_contains).trim(), min=Math.max(2,a.min_facilitators||2), m=new Map();
+  ROWS.forEach(x=>{ if(x.n<2) return; (m.get(x.acct)||m.set(x.acct,[]).get(x.acct)).push(x); });
+  const out=[];
+  m.forEach(list=>{
+    if(list.length<min) return;
+    list.sort((p,q)=>q.score-p.score||p.name.localeCompare(q.name));
+    const name=list[0].org||list[0].name;
+    if(nm && !list.some(x=>chatLc(x.org).includes(nm))) return;
+    const rcs=[...new Set(list.flatMap(x=>x.rcs))].sort();
+    if(a.regional_centers && a.regional_centers.length && !a.regional_centers.some(r=>rcs.includes(r))) return;
+    const c={Hot:0,Warm:0,Cold:0}; list.forEach(x=>c[x.tier]++);
+    out.push({organisation:name, facilitators_listed:list.length, say_they_serve_school_age_kids:list[0].kids,
+      highest_lead_score:list[0].score, hot:c.Hot, warm:c.Warm, cold:c.Cold, estimated_revenue_a_year_usd:chatRev(list[0]),
+      regional_centers_ticked_between_them:rcs.length,
+      emails:[...new Set(list.map(x=>x.email).filter(Boolean))], website:(list.find(x=>x.web)||{}).web||undefined,
+      facilitators:list.map(x=>chatSeen(x).name)});
+  });
+  return out.sort((p,q)=>q.facilitators_listed-p.facilitators_listed||q.highest_lead_score-p.highest_lead_score||p.organisation.localeCompare(q.organisation));
+}
+const CHAT_ORG_NOTE="Facilitators are grouped as one organisation when they share an email domain or business name. The count is of directory listings, not staff or clients. Estimated revenue is one shared total per organisation, from the person's own three assumptions.";
+function chatOrgs(a){
+  const rows=chatOrgRows(a), limit=Math.max(1,Math.min(40,a.limit||15));
+  return {total_matching:rows.length, returned:Math.min(limit,rows.length), sorted_by:"facilitators_listed, most first",
+    facilitators_in_these_organisations:rows.reduce((n,r)=>n+r.facilitators_listed,0),
+    organisations:rows.slice(0,limit).map(r=>Object.assign({},r,{emails:r.emails.slice(0,4), facilitators:r.facilitators.slice(0,16)})), how_to_read:CHAT_ORG_NOTE};
+}
+function chatRcs(a){
+  const m=new Map();
+  ROWS.forEach(x=>x.rcs.forEach(k=>{ const o=m.get(k)||{regional_center:k, facilitators:0, hot:0, warm:0, cold:0}; o.facilitators++; o[x.tier.toLowerCase()]++; m.set(k,o); }));
+  const rows=[...m.values()];
+  if(a.sort_by==="name") rows.sort((p,q)=>p.regional_center.localeCompare(q.regional_center));
+  else{ const k=a.sort_by==="hot"?"hot":"facilitators"; rows.sort((p,q)=>q[k]-p[k]||q.facilitators-p.facilitators||p.regional_center.localeCompare(q.regional_center)); }
+  return {regional_centers:rows, facilitators_in_total:ROWS.length, facilitators_who_ticked_none:ROWS.filter(x=>!x.rcs.length).length,
+    how_to_read:"A facilitator counts under every regional center they ticked on their profile, so the rows add up to more than the number of facilitators. Ticks are self-declared."};
+}
+function chatOverview(){
+  const n=f=>ROWS.filter(f).length, t={Hot:0,Warm:0,Cold:0}, seen=new Set(); let rev=0;
+  ROWS.forEach(x=>{ t[x.tier]++; if(!seen.has(x.acct)){ seen.add(x.acct); rev+=est(x); } });
+  return {
+    facilitators:ROWS.length, directory_listings_before_merging_duplicates:META.listings, directory_read:META.fetched,
+    tiers:t, tier_rules:{Hot:"score "+META.hot+" or more: contact first", Warm:"score "+META.warm+" to "+(META.hot-1)+": second wave", Cold:"score under "+META.warm+": hidden by default on the sheet"},
+    lead_score_range:{lowest:META.min_score, highest:META.max_score},
+    lead_score:"Size of their network plus how closely they match tutoring plus readiness, minus penalties. Only directory fields and phrases that held up when sampled by hand are scored.",
+    scoring_factors:(META.factors||[]).map(f=>({factor:f.factor, group:f.group, points:f.points, rule:f.rule, facilitators_it_applies_to:f.n})),
+    estimated_revenue:{clients_per_facilitator:VARS.clients, percent_referred_and_signed_up:VARS.share, dollars_per_family_per_year:VARS.rev,
+      total_a_year_usd_all_facilitators:Math.round(rev), how_to_read:CHAT_REV_NOTE()},
+    contact_details_held:{with_email:n(x=>x.email), with_phone:n(x=>x.phone), with_own_website:n(x=>x.web), with_social_accounts:n(x=>(x.social||[]).length), with_extra_email_or_phone_from_their_own_website:n(x=>x.email2||x.phone2)},
+    organisations_with_more_than_one_facilitator:chatOrgRows({}).length,
+    limits:[
+      "One directory only: The SDP Network.",
+      "Blank means they did not say it. Scores see only what each facilitator wrote. This is strongest for working virtually and accepting new clients.",
+      "Points are matched by keyword and a few are wrong. The quote is the evidence.",
+      "Weights are judgement. Nothing has been checked against which facilitators actually referred families.",
+      "Estimated revenue is a rough figure from three assumptions typed at the top of the sheet. One organisation shows one shared total.",
+      "No caseload data. Reach is inferred from organisation size, group programs and regional centers ticked.",
+      "Regional centers ticked are self-declared.",
+      "Duplicate listings are merged by name, or by email plus surname. A merge can occasionally be wrong.",
+      "Website and social links are only those the facilitator put on their profile; extra emails and phones come from the facilitator's own website.",
+      "Status, last contact and notes typed into the sheet stay in the browser. I cannot see them."],
+    source:{name:"The SDP Network: Independent Facilitator directory", link:META.source||undefined}
+  };
+}
+
+/* ---------- files the chat can hand over ---------- */
+function chatCsv(head, rows){
+  const q=v=>{ if(v==null) return ""; const s=Array.isArray(v)?v.join("; "):""+v; return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
+  return "\ufeff"+[head].concat(rows).map(r=>r.map(q).join(",")).join("\r\n");
+}
+function chatFileName(n,fallback){
+  const s=(n||"").toLowerCase().replace(/\.csv$/,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
+  return (s||fallback)+".csv";
+}
+function chatFacTable(a){
+  const {rows}=chatSorted(a), n=a.limit?Math.max(1,Math.min(rows.length,a.limit)):rows.length;
+  const head=["Tier","Score","Name","Organisation","Est revenue / yr","Needs mentioned","Email","Phone","Other email","Other phone","Website","Social",
+    "City","County","ZIP","Regional centers","Rate","Trained","In org","Serve kids","Runs groups","Languages","What they say","Talking points","Profile"];
+  const body=rows.slice(0,n).map(x=>{ chatSeen(x);
+    return [x.tier,x.score,x.name,x.org,chatRev(x),(x.needs||[]).map(n=>n.t),x.email,x.phone,x.email2,x.phone2,x.web,x.social||[],
+      x.city,x.county,x.zip,x.rcs,x.rate,x.trained,x.n,x.kids,x.groups?"Yes":"",chatLangs(x),chatSaysOf(x).map(k=>k.replace(/_/g," ")),
+      (x.points||[]).map(p=>p.t+(p.q?' - "'+p.q+'"':"")).join(" | "),x.profile]; });
+  return {head, body};
+}
+function chatOrgTable(a){
+  const rows=chatOrgRows(a);
+  const head=["Organisation","Facilitators listed","Say they serve school-age kids","Highest score","Hot","Warm","Cold","Est revenue / yr","Regional centers ticked between them","Facilitators","Emails","Website"];
+  const body=rows.map(r=>[r.organisation,r.facilitators_listed,r.say_they_serve_school_age_kids,r.highest_lead_score,r.hot,r.warm,r.cold,r.estimated_revenue_a_year_usd,r.regional_centers_ticked_between_them,r.facilitators,r.emails,r.website]);
+  return {head, body, note:CHAT_ORG_NOTE};
+}
+const CHAT_FILE_BUILD={make_facilitators_file:async a=>chatFacTable(a), make_organisations_file:async a=>chatOrgTable(a)};
+const CHAT_FILE_NAME={make_facilitators_file:"facilitators", make_organisations_file:"organisations"};
+async function chatMakeFile(tool, a){
+  const t=await CHAT_FILE_BUILD[tool](a), name=chatFileName(a.file_name, CHAT_FILE_NAME[tool]||"list");
+  const out={file_attached:name, rows:t.body.length, columns:t.head,
+    first_rows:t.body.slice(0,3).map(r=>{ const o={}; t.head.forEach((h,k)=>{ const v=Array.isArray(r[k])?r[k].join("; "):r[k]; if(v!=null&&v!=="") o[h]=v; }); return o; })};
+  if(tool==="make_facilitators_file") out.with_email=t.body.filter(r=>r[6]).length;
+  if(t.note) out.note=t.note;
+  if(!t.body.length){ out.file_attached=null; out.message="Nothing matched, so no file was made."; return out; }
+  if(chatTurnFiles) chatTurnFiles.push({name, rows:t.body.length, tool, input:a});
+  return out;
+}
+// Files are rebuilt from the lookup that made them when the button is pressed, so
+// nothing large is kept in the saved conversation.
+async function chatDownloadFile(f){
+  const t=await CHAT_FILE_BUILD[f.tool](f.input);
+  chatSaveBlob(chatCsv(t.head,t.body), f.name);
+}
+function chatSaveBlob(text, name){
+  const url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+
+const CHAT_RUN={search_facilitators:chatSearch, count_facilitators:chatCount, get_facilitator:chatFacilitator,
+  list_organisations:chatOrgs, list_regional_centers:chatRcs, get_dataset_overview:chatOverview,
+  make_facilitators_file:a=>chatMakeFile("make_facilitators_file",a), make_organisations_file:a=>chatMakeFile("make_organisations_file",a)};
+const CHAT_STEP_LABEL={search_facilitators:"Searching facilitators", count_facilitators:"Counting facilitators", get_facilitator:"Opening a facilitator",
+  list_organisations:"Reading organisations", list_regional_centers:"Reading regional centers", get_dataset_overview:"Checking how the data is built",
+  make_facilitators_file:"Building a spreadsheet", make_organisations_file:"Building an organisation list"};
+// Runs one lookup the model asked for. Returns the tool_result block to send back.
+async function chatRunTool(block){
+  const def=CHAT_TOOLS.find(t=>t.name===block.name);
+  if(!def) return {type:"tool_result", tool_use_id:block.id, is_error:true, content:"Unknown tool: "+block.name};
+  // Inputs arrive unvalidated (eager_input_streaming), so check them against the schema first.
+  const bad=chatValidate(def.input_schema, block.input||{});
+  if(bad) return {type:"tool_result", tool_use_id:block.id, is_error:true, content:JSON.stringify({INVALID_JSON:JSON.stringify(block.input), problem:bad})};
+  let result;
+  try{ result=await CHAT_RUN[block.name](block.input||{}); }
+  catch(e){ return {type:"tool_result", tool_use_id:block.id, is_error:true, content:"The lookup failed: "+(e&&e.message||e)}; }
+  const text=JSON.stringify(result);
+  if(text.length>CHAT_RESULT_CAP){
+    return {type:"tool_result", tool_use_id:block.id, is_error:true,
+      content:"The result was too large to send ("+text.length+" characters). Ask for fewer rows with a smaller limit, add filters, or build a file instead."};
+  }
+  return {type:"tool_result", tool_use_id:block.id, content:text};
+}
+
+/* ---------- rendering ---------- */
+function chatInline(s){
+  // Finished pieces (code, links) are parked so later rules cannot touch them.
+  const keep=[], hold=h=>{ keep.push(h); return "\u0001"+(keep.length-1)+"\u0001"; };
+  const link=(u,label)=>'<a href="'+u+'"'+(/^mailto:/.test(u)?"":' target="_blank" rel="noopener"')+">"+label+"</a>";
+  let t=esc(s);
+  t=t.replace(/`([^`]+)`/g,(m,c)=>hold("<code>"+c+"</code>"));
+  t=t.replace(/\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)/g,(m,a,u)=>hold(link(u,a)));
+  // a link to anything else (the model sometimes writes one to a file it attached) shows as its label only
+  t=t.replace(/\[([^\]]+)\]\((?!https?:\/\/[^\s)\/]+\.[^\s)]|mailto:[^\s)]+@)[^)\s]*\)/g,"$1");
+  t=t.replace(/https?:\/\/[^\s<]*[^\s<).,;:!?*|]/g,u=>hold(link(u,u.replace(/^https?:\/\/(www\.)?/,"").slice(0,48))));
+  t=t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g,e=>hold('<a href="mailto:'+e+'">'+e+"</a>"));
+  t=t.replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")
+     .replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s).,;:!?]|$)/g,"$1<i>$2</i>");
+  return t.replace(/\u0001(\d+)\u0001/g,(m,n)=>keep[+n]);
+}
+function chatMarkdown(src){
+  const lines=(src||"").replace(/\r/g,"").split("\n"), out=[];
+  const cells=l=>l.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(c=>c.trim());
+  let n=0;
+  while(n<lines.length){
+    const l=lines[n];
+    if(!l.trim() || /^\s*([-*_])\s*\1\s*\1[\s\-*_]*$/.test(l)){ n++; continue; }
+    if(/^\s*\|/.test(l) && n+1<lines.length && /^\s*\|?[\s:|-]*-[\s:|-]*$/.test(lines[n+1])){
+      const head=cells(l); n+=2; const body=[];
+      while(n<lines.length && /^\s*\|/.test(lines[n])){ body.push(cells(lines[n])); n++; }
+      out.push('<div class="chat-tblwrap"><table><thead><tr>'+head.map(c=>"<th>"+chatInline(c)+"</th>").join("")+"</tr></thead><tbody>"+
+        body.map(r=>"<tr>"+r.map(c=>"<td>"+chatInline(c)+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>");
+      continue;
+    }
+    const h=l.match(/^\s*#{1,6}\s+(.*)$/);
+    if(h){ out.push("<h4>"+chatInline(h[1])+"</h4>"); n++; continue; }
+    const ul=/^\s*[-*•]\s+/, ol=/^\s*\d+[.)]\s+/;
+    if(ul.test(l)||ol.test(l)){
+      const re=ul.test(l)?ul:ol, tag=re===ul?"ul":"ol", items=[];
+      while(n<lines.length && re.test(lines[n])){ items.push("<li>"+chatInline(lines[n].replace(re,""))+"</li>"); n++; }
+      out.push("<"+tag+">"+items.join("")+"</"+tag+">"); continue;
+    }
+    const para=[];
+    while(n<lines.length && lines[n].trim() && !/^\s*(\||#{1,6}\s|[-*•]\s|\d+[.)]\s)/.test(lines[n])){ para.push(lines[n]); n++; }
+    if(!para.length){ para.push(lines[n]); n++; }   // a lone "|" line that is not a table
+    out.push("<p>"+para.map(chatInline).join("<br>")+"</p>");
+  }
+  return out.join("");
+}
+// Turn facilitator names that came back from a lookup into links that jump to their row.
+function chatLinkOrgs(el){
+  if(!chatOrgIds.size) return;
+  const names=[...chatOrgIds.keys()].sort((a,b)=>b.length-a.length);
+  const walker=document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes=[];
+  while(walker.nextNode()){ const t=walker.currentNode; if(!t.parentElement.closest("a,code,.chat-org,button")) nodes.push(t); }
+  nodes.forEach(node=>{
+    let rest=node.nodeValue, frag=null;
+    for(;;){
+      let at=-1, hit=null;
+      for(const nm of names){ const p=rest.indexOf(nm); if(p>=0 && (at<0||p<at)){ at=p; hit=nm; } }
+      if(at<0) break;
+      frag=frag||document.createDocumentFragment();
+      if(at) frag.appendChild(document.createTextNode(rest.slice(0,at)));
+      const s=document.createElement("span"); s.className="chat-org"; s.dataset.id=chatOrgIds.get(hit);
+      s.title="Jump to this facilitator in the sheet"; s.textContent=hit; frag.appendChild(s);
+      rest=rest.slice(at+hit.length);
+    }
+    if(frag){ if(rest) frag.appendChild(document.createTextNode(rest)); node.parentNode.replaceChild(frag,node); }
+  });
+}
+function chatLogEl(){ return document.getElementById("chatLog"); }
+function chatScroll(){ const l=chatLogEl(); l.scrollTop=l.scrollHeight; }
+function chatAdd(cls, html){
+  const d=document.createElement("div"); d.className=cls; if(html!=null) d.innerHTML=html;
+  chatLogEl().appendChild(d); chatScroll(); return d;
+}
+// Plain-text version of an answer for the clipboard: tables become tab-separated rows
+// (they paste into a spreadsheet as cells), links keep their address.
+function chatPlain(el){
+  const c=el.cloneNode(true), out=[];
+  c.querySelectorAll(".chat-tblbar").forEach(x=>x.remove());
+  c.querySelectorAll("a[href]").forEach(a=>{ const h=a.getAttribute("href"), t=a.textContent;
+    if(/^https?:/.test(h)) a.textContent=h.includes(t)?h:t+" ("+h+")"; });
+  [...c.children].forEach(n=>{
+    if(n.classList.contains("chat-tblwrap")){ n.querySelectorAll("tr").forEach(tr=>out.push([...tr.children].map(x=>x.textContent.trim()).join("\t"))); }
+    else if(n.tagName==="UL"||n.tagName==="OL"){ [...n.children].forEach((li,k)=>out.push((n.tagName==="OL"?(k+1)+". ":"- ")+li.textContent.trim())); }
+    else { n.querySelectorAll("br").forEach(b=>b.replaceWith("\n")); out.push(n.textContent.trim()); }
+    out.push("");
+  });
+  return out.join("\n").trim();
+}
+async function chatCopy(el, btn){
+  const c=el.cloneNode(true); c.querySelectorAll(".chat-tblbar").forEach(x=>x.remove());
+  c.querySelectorAll(".chat-org").forEach(x=>x.replaceWith(document.createTextNode(x.textContent)));
+  c.querySelectorAll("table").forEach(t=>{ t.setAttribute("border","1"); t.style.borderCollapse="collapse"; });
+  const html=c.innerHTML, text=chatPlain(el);
+  let ok=false;
+  try{
+    if(navigator.clipboard && window.ClipboardItem){
+      await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([text],{type:"text/plain"})})]); ok=true;
+    }else if(navigator.clipboard){ await navigator.clipboard.writeText(text); ok=true; }
+  }catch(e){}
+  if(!ok){   // older browsers, or the page is not allowed to use the clipboard directly
+    const ta=document.createElement("textarea"); ta.value=text; ta.style.cssText="position:fixed;opacity:0"; document.body.appendChild(ta);
+    ta.select(); try{ ok=document.execCommand("copy"); }catch(e){} ta.remove();
+  }
+  const was=btn.textContent; btn.textContent=ok?"Copied":"Could not copy"; setTimeout(()=>{ btn.textContent=was; },1600);
+}
+function chatTableCsv(table){
+  const rows=[...table.querySelectorAll("tr")].map(tr=>[...tr.children].map(c=>{
+    const a=c.querySelector("a[href^='http']"); const t=c.textContent.trim();
+    return (a && c.querySelectorAll("a").length===1 && a.textContent.trim()===t) ? a.getAttribute("href") : t; }));
+  return chatCsv(rows[0]||[], rows.slice(1));
+}
+// The finished answer: links on facilitator names, a download bar under each table,
+// buttons for any files, and Copy.
+function chatFinish(turn, t){
+  const b=turn.querySelector(".chat-msg.bot");
+  if(b){
+    if(!(t&&t.nolink)) chatLinkOrgs(b);
+    b.querySelectorAll(".chat-tblwrap").forEach(w=>{
+      if(w.nextElementSibling && w.nextElementSibling.classList.contains("chat-tblbar")) return;
+      const bar=document.createElement("div"); bar.className="chat-tblbar";
+      bar.innerHTML='<button type="button" class="chat-tblbtn" title="Save this table as a spreadsheet file">&darr; Download table</button>';
+      w.after(bar);
+    });
+  }
+  const files=(t&&t.files)||[];
+  if(files.length){
+    const box=document.createElement("div"); box.className="chat-files";
+    files.forEach(f=>{
+      const btn=document.createElement("button"); btn.type="button"; btn.className="chat-file";
+      btn.innerHTML='<span class="chat-file-ic">&darr;</span><span><b>'+esc(f.name)+"</b><small>"+(f.rows||0).toLocaleString()+" rows &middot; spreadsheet (CSV)</small></span>";
+      btn.onclick=async()=>{ btn.disabled=true; try{ await chatDownloadFile(f); }catch(e){} btn.disabled=false; };
+      box.appendChild(btn);
+    });
+    turn.appendChild(box);
+  }
+  if(b && b.textContent.trim()){
+    const acts=document.createElement("div"); acts.className="chat-acts";
+    const c=document.createElement("button"); c.type="button"; c.textContent="Copy"; c.title="Copy this answer, tables included";
+    c.onclick=()=>chatCopy(b,c); acts.appendChild(c);
+    turn.appendChild(acts);
+  }
+}
+// Three opening questions, each on something The Learnability cannot see from inside:
+// who to contact first, where one relationship reaches many, and a list to take away.
+const CHAT_STARTERS=[
+  ["Who to contact first","Top Hot leads, one per organisation, with contact details",
+   "Which facilitators should I reach out to first? Show the top 10 Hot leads, one per organisation, with the main reason each one scores well, and their email and phone number."],
+  ["Biggest networks","Organisations where one relationship reaches several facilitators",
+   "Which organisations list more than one facilitator? Show them with how many facilitators each has, how many of those say they work with school-age kids, and an email I can use."],
+  ["Outreach list as a spreadsheet","Hot and Warm leads who say they work with school-age kids",
+   "Make me a spreadsheet of every Hot and Warm facilitator who says they work with school-age kids, with their contact details and talking points."]
+];
+// Questions about the facilitator whose row was last opened in the sheet. A chip shows
+// only when the data can answer it for that facilitator.
+const CHAT_ABOUT=[
+  ["Call prep",()=>true,
+   "Prepare me for a call with {n}: who they are, why they score the way they do, and the talking points with the exact quote behind each one."],
+  ["Colleagues",x=>x.n>1,
+   "Who else is listed under the same organisation as {n}? Show each one with their tier, score and contact details."],
+  ["Similar leads nearby",x=>x.rcs.length>0,
+   "Which other Hot or Warm facilitators ticked the same regional centers as {n}? Show up to 10, one per organisation, with contact details."],
+  ["Contact details",x=>!!(x.email||x.phone||x.web||(x.social||[]).length),
+   "Give me every way I hold to contact {n}: email, phone, website, social accounts and the directory profile link."]
+];
+function chatSelOrg(){ return (chatLastOpen && open.has(chatLastOpen) && BY[chatLastOpen]) || null; }
+function chatPaintCtx(){
+  const el=document.getElementById("chatCtx"); if(!el) return;
+  const i=chatSelOrg(), key=i?i.id:""; if(el.dataset.k===key) return; el.dataset.k=key;
+  el.innerHTML=""; el.classList.toggle("on",!!i); if(!i) return;
+  const lab=document.createElement("span"); lab.innerHTML="About <b>"+esc(i.name)+"</b>:"; el.appendChild(lab);
+  CHAT_ABOUT.forEach(([t,ok,q])=>{ if(!ok(i)) return; const b=document.createElement("button"); b.type="button"; b.textContent=t;
+    b.onclick=()=>chatAsk(q.replace("{n}",i.name)); el.appendChild(b); });
+}
+// Jumps to a facilitator named in an answer: makes sure their row is showing, opens
+// its talking points and scrolls to it.
+function chatOpenLead(id){
+  const r=BY[id]; if(!r) return;
+  if(chatPhone()) chatClose();                          // the chat covers the sheet on a phone
+  if(!visible().includes(r)){
+    tiers.add(r.tier); document.querySelectorAll(".chip[data-t]").forEach(b=>b.setAttribute("aria-pressed",tiers.has(b.dataset.t)));
+    if(!visible().includes(r)){ $("q").value=""; $("fRc").value=""; $("fStatus").value="*"; for(const k in FILT) delete FILT[k]; }
+  }
+  open.add(id); chatLastOpen=id; render(); chatPaintCtx();
+  const tr=document.querySelector('#body tr[data-id="'+CSS.escape(id)+'"]'); if(!tr) return;
+  tr.scrollIntoView({block:"center"}); tr.classList.remove("chat-hit"); void tr.offsetWidth; tr.classList.add("chat-hit");
+}
+function chatWelcome(){
+  chatLogEl().innerHTML="";
+  const d=chatAdd("chat-welcome",'<div class="chat-hello">Ask the data</div>'+
+    '<div class="chat-sub">'+ROWS.length.toLocaleString()+' California independent facilitators: scores, the quote behind every point, organisations and contact details. Click a name in the sheet to ask about that person.</div>');
+  const chips=document.createElement("div"); chips.className="chat-starters";
+  CHAT_STARTERS.forEach(([title,sub,q])=>{
+    const b=document.createElement("button"); b.type="button";
+    b.innerHTML="<b>"+esc(title)+"</b><span>"+esc(sub)+"</span>";
+    b.onclick=()=>chatAsk(q); chips.appendChild(b);
+  });
+  d.appendChild(chips);
+  const s=document.createElement("div"); s.className="chat-small"; s.style.marginTop="12px"; s.textContent="Questions and answers are recorded to improve the tool."; d.appendChild(s);
+  chatLogEl().scrollTop=0;
+}
+/* ---------- saved conversations (kept in this browser) ---------- */
+function chatHist(){ const h=LS.get("chatHist",[]); return Array.isArray(h)?h:[]; }
+function chatHistWrite(h){
+  // If the browser's storage is full, drop the oldest conversations until it fits.
+  for(;;){
+    try{ localStorage.setItem("ifsheet:chatHist",JSON.stringify(h)); return; }
+    catch(e){ if(h.length<=1) return; h=h.slice(0,h.length-1); }
+  }
+}
+function chatSaveConv(){
+  if(!chatConv||!chatConv.turns.length) return;
+  chatConv.ts=Date.now(); chatConv.orgs=[...chatOrgIds.entries()].slice(-400);
+  const h=chatHist().filter(c=>c.id!==chatConv.id); h.unshift(chatConv);
+  chatHistWrite(h.slice(0,CHAT_HIST_MAX)); LS.set("chatCur",chatConv.id);
+}
+function chatNewConv(){ chatConv={id:chatNewConvId(), title:"", ts:Date.now(), turns:[]}; chatMessages=[]; chatOrgIds=new Map(); }
+function chatPaintTitle(){ const t=(chatConv&&chatConv.title)||"Ask the data"; document.getElementById("chatTitle").textContent=t.charAt(0).toUpperCase()+t.slice(1); }
+function chatLoadConv(id){
+  const c=chatHist().find(x=>x.id===id); if(!c) return false;
+  if(chatStream){ try{ chatStream.abort(); }catch(e){} }
+  chatConv=c; chatOrgIds=new Map(c.orgs||[]); chatMessages=[];
+  chatLogEl().innerHTML="";
+  c.turns.forEach(t=>{
+    chatAdd("chat-msg user").textContent=t.q;
+    const turn=chatAdd("chat-turn");
+    if(t.steps&&t.steps.length){ const s=document.createElement("div"); s.className="chat-step"; s.textContent=t.steps.join(" · "); turn.appendChild(s); }
+    const b=document.createElement("div"); b.className="chat-msg bot"; b.innerHTML=chatMarkdown(t.a); turn.appendChild(b);
+    chatFinish(turn,t);
+    // The model is given the earlier questions and answers as text, not the raw lookups.
+    chatMessages.push({role:"user",content:t.q},{role:"assistant",content:t.a||"(no answer)"});
+  });
+  LS.set("chatCur",c.id); chatPaintTitle(); chatScroll(); return true;
+}
+function chatAgo(ts){
+  const m=Math.round((Date.now()-ts)/60000);
+  if(m<1) return "just now"; if(m<60) return m+" min ago"; if(m<1440) return Math.round(m/60)+" h ago";
+  const d=Math.round(m/1440); return d===1?"yesterday":d<30?d+" days ago":new Date(ts).toLocaleDateString();
+}
+function chatPaintHist(){
+  const box=document.getElementById("chatHistList"), h=chatHist();
+  box.innerHTML="";
+  if(!h.length){ box.innerHTML='<div class="chat-small" style="padding:6px 4px">No saved chats yet. Each conversation is saved here automatically, in this browser.</div>'; }
+  h.forEach(c=>{
+    const row=document.createElement("div"); row.className="chat-hrow"+(chatConv&&c.id===chatConv.id?" on":"");
+    const open=document.createElement("button"); open.type="button"; open.className="chat-hopen";
+    open.innerHTML="<b>"+esc(c.title||"Untitled chat")+"</b><span>"+esc(chatAgo(c.ts))+" &middot; "+c.turns.length+" question"+(c.turns.length!==1?"s":"")+"</span>";
+    open.onclick=()=>{ if(chatBusy) return; chatLoadConv(c.id); chatShowHist(false); document.getElementById("chatInput").focus(); };
+    const del=document.createElement("button"); del.type="button"; del.className="chat-hdel"; del.title="Delete this chat"; del.innerHTML="&times;";
+    del.onclick=()=>{ chatHistWrite(chatHist().filter(x=>x.id!==c.id)); if(chatConv&&chatConv.id===c.id&&!chatBusy){ chatNewConv(); chatWelcome(); chatPaintTitle(); } chatPaintHist(); };
+    row.appendChild(open); row.appendChild(del); box.appendChild(row);
+  });
+  document.getElementById("chatHistClear").style.display=h.length?"":"none";
+}
+function chatShowHist(on){
+  const p=document.getElementById("chatPanel");
+  if(on==null) on=!p.classList.contains("hist");
+  p.classList.toggle("hist",on); if(on) chatPaintHist();
+}
+
+/* ---------- opening and closing ---------- */
+function chatPhone(){ return window.matchMedia("(max-width:640px)").matches; }
+function chatDock(){ document.body.classList.toggle("chat-open",document.getElementById("chatPanel").classList.contains("open")); }
+function chatOpen(quiet){
+  const p=document.getElementById("chatPanel"); p.classList.add("open"); LS.set("chatOpen",true); chatDock();
+  if(!chatConv){ const cur=LS.get("chatCur",""); if(!(cur && chatLoadConv(cur))){ chatNewConv(); chatWelcome(); chatPaintTitle(); } }
+  chatPaintCtx();
+  if(!quiet && !chatPhone()) document.getElementById("chatInput").focus();
+}
+function chatClose(){ document.getElementById("chatPanel").classList.remove("open"); LS.set("chatOpen",false); chatDock(); }
+function chatReset(){
+  if(chatStream){ try{ chatStream.abort(); }catch(e){} }
+  chatNewConv(); try{ localStorage.removeItem("ifsheet:chatCur"); }catch(e){}
+  chatShowHist(false); chatWelcome(); chatPaintTitle();
+  if(!chatPhone()) document.getElementById("chatInput").focus();
+}
+// The Anthropic SDK is a separate file, fetched the first time a question is sent.
+function chatLoadSdk(){
+  if(chatSdk) return chatSdk;
+  chatSdk=new Promise((resolve,reject)=>{
+    if(window.__AnthropicSDK) return resolve(window.__AnthropicSDK.default);
+    const s=document.createElement("script"); s.src=(EMBED?"":"../")+"vendor/anthropic-sdk.js";
+    s.onload=()=>window.__AnthropicSDK?resolve(window.__AnthropicSDK.default):reject(new Error("sdk"));
+    s.onerror=()=>reject(new Error("sdk"));
+    document.head.appendChild(s);
+  });
+  chatSdk.catch(()=>{ chatSdk=null; });
+  return chatSdk;
+}
+function chatSetBusy(b){
+  chatBusy=b;
+  const btn=document.getElementById("chatSend"); btn.innerHTML=b?"&#9632;":"&uarr;"; btn.title=b?"Stop":"Send";
+  btn.classList.toggle("stop",b);
+}
+
+/* ---------- one question: the model asks for lookups until it can answer ---------- */
+async function chatAsk(text){
+  text=(text||"").trim();
+  if(!text||chatBusy) return;
+  chatShowHist(false);
+  if(!chatConv) chatNewConv();
+  const conv=chatConv;
+  if(!conv.turns.length) chatLogEl().innerHTML="";       // clear the welcome screen
+  chatAdd("chat-msg user").textContent=text;
+  const turnStart=chatMessages.length;
+  chatMessages.push({role:"user", content:text});
+  chatSetBusy(true);
+  const turn=chatAdd("chat-turn");
+  const step=document.createElement("div"); step.className="chat-step live"; step.textContent="Thinking"; turn.appendChild(step);
+  const steps=[]; chatTurnFiles=[];
+  const settle=()=>{ step.classList.remove("live"); if(steps.length) step.textContent=steps.join(" · "); else step.remove(); };
+  const fail=(msg,err)=>{ const n=document.createElement("div"); n.className="chat-note"+(err?" err":""); n.textContent=msg; turn.appendChild(n); chatScroll(); };
+  let Anthropic;
+  try{ Anthropic=await chatLoadSdk(); }
+  catch(e){
+    settle(); chatMessages.length=turnStart; chatSetBusy(false); chatTurnFiles=null;
+    fail("The chat could not load its helper file (vendor/anthropic-sdk.js). Reload the page and try again.",true);
+    return;
+  }
+  // dangerouslyAllowBrowser: no real key is in the page at all. The relay adds it, and
+  // only runs the cheapest model.
+  const relay=true;
+  const client=new Anthropic({apiKey:"none", baseURL:CHAT_RELAY_URL, dangerouslyAllowBrowser:true,
+                              defaultHeaders:{"x-chat-tool":CHAT_TOOL_NAME, "x-chat-conversation":conv.id}});
+  const params={model:CHAT_MODEL, max_tokens:16000, system:chatSystemPrompt(), tools:CHAT_TOOLS,
+    cache_control:{type:"ephemeral"}, messages:chatMessages};
+  const api=client.messages;
+  let bubble=null, done="", shown="", retries=0, ok=false, dropped=false;
+  const full=()=>(done&&shown?done+"\n\n":done)+shown;
+  const paint=()=>{ if(bubble && conv===chatConv){ bubble.innerHTML=chatMarkdown(full()); chatScroll(); } };
+  try{
+    for(let round=0; round<CHAT_MAX_STEPS; round++){
+      shown="";
+      const stream=api.stream(params); chatStream=stream;
+      let raf=0;
+      stream.on("text",delta=>{
+        if(!bubble){ bubble=document.createElement("div"); bubble.className="chat-msg bot"; turn.appendChild(bubble); }
+        shown+=delta;
+        if(!raf) raf=requestAnimationFrame(()=>{ raf=0; paint(); });
+      });
+      let message;
+      try{ message=await stream.finalMessage(); retries=0; }
+      catch(err){
+        // API errors and a pressed Stop button end the question; a dropped
+        // connection or an unreadable tool input is tried again.
+        if(raf){ cancelAnimationFrame(raf); raf=0; }
+        if(err instanceof Anthropic.APIError || retries++>=2) throw err;
+        shown=""; paint(); round--; continue;
+      }
+      if(raf){ cancelAnimationFrame(raf); raf=0; }
+      paint();
+      const uses=message.content.filter(b=>b.type==="tool_use");
+      if(message.stop_reason==="refusal"){ fail("I can't answer that one. Try asking it a different way."); dropped=true; break; }
+      if(message.stop_reason==="max_tokens"){ fail("The answer was cut off because it got too long. Ask for a shorter list, or ask for it as a file."); dropped=true; break; }
+      chatMessages.push({role:"assistant", content:message.content});
+      done=full(); shown="";
+      if(message.stop_reason==="pause_turn") continue;
+      if(!uses.length){ ok=true; break; }
+      uses.forEach(u=>{ const l=CHAT_STEP_LABEL[u.name]||"Looking something up"; if(!steps.includes(l)) steps.push(l); });
+      step.textContent=steps.join(" · "); step.classList.add("live"); chatScroll();
+      chatMessages.push({role:"user", content:await Promise.all(uses.map(chatRunTool))});
+      if(round===CHAT_MAX_STEPS-1){ fail("That question needed more lookups than one answer allows. Try splitting it into smaller questions."); dropped=true; }
+    }
+  }catch(err){
+    dropped=true;
+    if(err instanceof Anthropic.APIUserAbortError){ fail("Stopped."); }
+    else if(err instanceof Anthropic.AuthenticationError){ fail("The chat is not available right now. Please tell whoever shared this site.",true); }
+    else if(err instanceof Anthropic.PermissionDeniedError){ fail("The chat is not available from this address.",true); }
+    else if(err instanceof Anthropic.RateLimitError){ fail("The chat is busy right now. Wait a minute and ask again.",true); }
+    else if(err instanceof Anthropic.APIConnectionError){ fail("Could not reach the chat service. Check your internet connection and try again.",true); }
+    else if(err instanceof Anthropic.APIError){ fail("The chat is not available right now. It may have reached its monthly spending limit. ("+((err.error&&err.error.error&&err.error.error.message)||err.message)+")",true); }
+    else { fail("Something went wrong in the chat: "+(err&&err.message||err),true); }
+  }finally{
+    const files=chatTurnFiles||[]; chatTurnFiles=null;
+    settle(); chatStream=null; chatSetBusy(false);
+    const answer=full().trim();
+    if(dropped){
+      // Drop the half-finished exchange so the next question starts clean.
+      chatMessages.length=turnStart;
+      if(bubble && !answer) bubble.remove();
+    }
+    if(ok && answer){
+      // Keep the conversation as plain question-and-answer text. The raw lookups stay
+      // in memory for this session only, which keeps follow-up questions cheap.
+      const t={q:text, a:answer, steps:steps.slice(), files};
+      conv.turns.push(t);
+      if(!conv.title) conv.title=text.length>64?text.slice(0,61).trim()+"…":text;
+      if(conv===chatConv){ chatFinish(turn,t); chatSaveConv(); chatPaintTitle(); chatScroll(); }
+    }
+  }
+}
+
+/* ---------- size and place: drag the header to move, the left or top edge to resize ---------- */
+function chatApplySize(){
+  const p=document.getElementById("chatPanel"), s=LS.get("chatSize",null)||{}, at=LS.get("chatPos",null)||{}, ph=chatPhone();
+  p.classList.toggle("max",!!LS.get("chatMax",false));
+  const max=p.classList.contains("max"), free=!ph&&!max;
+  p.style.width=(free&&s.w)?Math.min(s.w,window.innerWidth-24)+"px":"";
+  p.style.height=(free&&s.h)?Math.min(s.h,window.innerHeight-24)+"px":"";
+  p.style.right=(free&&at.r!=null)?Math.max(4,Math.min(at.r,window.innerWidth-120))+"px":"";
+  p.style.bottom=(free&&at.b!=null)?Math.max(4,Math.min(at.b,window.innerHeight-80))+"px":"";
+  document.getElementById("chatMax").innerHTML=max?"&#8690;":"&#8689;";
+  document.getElementById("chatMax").title=max?"Shrink the chat":"Make the chat large";
+}
+function initChatResize(){
+  const p=document.getElementById("chatPanel");
+  const drag=(h,onMove,onDone)=>h.addEventListener("pointerdown",e=>{
+    if(chatPhone()||p.classList.contains("max")||e.target.closest("button")) return;
+    e.preventDefault(); h.setPointerCapture(e.pointerId);
+    const r=p.getBoundingClientRect(), x0=e.clientX, y0=e.clientY;
+    const move=ev=>onMove(r, x0-ev.clientX, y0-ev.clientY);
+    const up=()=>{ h.removeEventListener("pointermove",move); h.removeEventListener("pointerup",up); h.removeEventListener("pointercancel",up); onDone(); };
+    h.addEventListener("pointermove",move); h.addEventListener("pointerup",up); h.addEventListener("pointercancel",up);
+  });
+  const saveSize=()=>LS.set("chatSize",{w:Math.round(p.offsetWidth),h:Math.round(p.offsetHeight)});
+  drag(p.querySelector(".chat-rz"),(r,dx)=>{ p.style.width=Math.max(340,Math.min(r.width+dx,r.right-10))+"px"; },saveSize);
+  drag(p.querySelector(".chat-rzt"),(r,dx,dy)=>{ p.style.height=Math.max(320,Math.min(r.height+dy,r.bottom-10))+"px"; },saveSize);
+  drag(p.querySelector(".chat-head"),(r,dx,dy)=>{
+    p.style.right=Math.max(4,Math.min(window.innerWidth-r.right+dx,window.innerWidth-r.width-4))+"px";
+    p.style.bottom=Math.max(4,Math.min(window.innerHeight-r.bottom+dy,window.innerHeight-r.height-4))+"px";
+  },()=>LS.set("chatPos",{r:parseFloat(p.style.right)||18,b:parseFloat(p.style.bottom)||18}));
+}
+
+function initChat(){
+  const $=id=>document.getElementById(id);
+  // The relay only answers the published site, so nothing is offered anywhere else.
+  if(!CHAT_SITES.includes(location.hostname)) return;
+  CHAT_TOOLS=chatBuildTools();
+  document.body.classList.add("chat-on");
+  $("chatFab").onclick=()=>chatOpen();
+  $("chatClose").onclick=chatClose;
+  window.addEventListener("resize",chatApplySize);
+  $("chatNew").onclick=chatReset;
+  // Text size for the chat only, remembered on this device.
+  const TXT=[0.85,0.92,1,1.1,1.2,1.32,1.45]; let txt=TXT.indexOf(+LS.get("chatTxt",1)); if(txt<0) txt=2;
+  const txtPaint=()=>{ ["chatLog","chatCtx"].forEach(id=>{ const e=$(id); if(e) e.style.zoom=TXT[txt]; });
+    const f=document.querySelector("#chatPanel .chat-form"); if(f) f.style.zoom=TXT[txt];
+    $("chatTxtDn").disabled=txt===0; $("chatTxtUp").disabled=txt===TXT.length-1; };
+  $("chatTxtDn").onclick=()=>{ if(txt>0){ txt--; LS.set("chatTxt",TXT[txt]); txtPaint(); } };
+  $("chatTxtUp").onclick=()=>{ if(txt<TXT.length-1){ txt++; LS.set("chatTxt",TXT[txt]); txtPaint(); } };
+  txtPaint();
+  $("chatHistBtn").onclick=()=>chatShowHist();
+  $("chatHistBack").onclick=()=>chatShowHist(false);
+  $("chatHistClear").onclick=()=>{ chatHistWrite([]); try{ localStorage.removeItem("ifsheet:chatHist"); }catch(e){} if(!chatBusy){ chatNewConv(); chatWelcome(); chatPaintTitle(); } chatPaintHist(); };
+  $("chatMax").onclick=()=>{ LS.set("chatMax",!$("chatPanel").classList.contains("max")); chatApplySize(); };
+  chatApplySize(); initChatResize();
+  // The window comes back open if it was open last time.
+  if(!chatPhone() && LS.get("chatOpen",false)) chatOpen(true);
+  $("chatForm").onsubmit=e=>{
+    e.preventDefault();
+    if(chatBusy){ if(chatStream){ try{ chatStream.abort(); }catch(x){} } return; }
+    const t=$("chatInput"), v=t.value; t.value=""; t.style.height=""; chatAsk(v);
+  };
+  $("chatInput").addEventListener("keydown",e=>{
+    if(e.key==="Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); $("chatForm").requestSubmit(); }
+  });
+  $("chatInput").addEventListener("input",e=>{ const t=e.target; t.style.height=""; t.style.height=Math.min(160,t.scrollHeight)+"px"; });
+  $("chatLog").addEventListener("click",e=>{
+    const tb=e.target.closest(".chat-tblbtn");
+    if(tb){ const w=tb.parentElement.previousElementSibling, t=w&&w.querySelector("table");
+      if(t) chatSaveBlob(chatTableCsv(t),"table-"+new Date().toISOString().slice(0,10)+".csv"); return; }
+    const o=e.target.closest(".chat-org"); if(o) chatOpenLead(o.dataset.id);
+  });
+  // The chips follow whichever row was opened last in the sheet.
+  $("body").addEventListener("click",e=>{ const b=e.target.closest("td.nm button"); if(!b) return;
+    const id=b.closest("tr").dataset.id; chatLastOpen=open.has(id)?id:(chatLastOpen===id?null:chatLastOpen); chatPaintCtx(); });
+}
+
 /* ---- start ---- */
 let BY={};
 function start(data){
   ROWS=data.rows; ROWS.forEach((r,i)=>{r.i=i;BY[r.id]=r;});
-  const m=data.meta; $("built").textContent="directory read "+m.fetched;
+  const m=data.meta; META=m; $("built").textContent="directory read "+m.fetched;
   $("gHot").textContent=m.hot; $("gWarm").textContent=m.warm+" to "+(m.hot-1); $("gDate").textContent=m.fetched;
   $("gListings").textContent=m.listings; $("gTotal").textContent=m.total;
   const g=$("guide"); if(lsGet("ifsheet.guide.v1",{}).closed) g.open=false;
@@ -390,6 +1428,7 @@ function start(data){
   $("fStatus").insertAdjacentHTML("beforeend",STATUSES.filter(Boolean).map(s=>`<option>${s}</option>`).join(""));
   $("fRc").insertAdjacentHTML("beforeend",[...new Set(ROWS.flatMap(r=>r.rcs))].sort().map(n=>`<option>${esc(n)}</option>`).join(""));
   showVars(); render(); connect();
+  try{ initChat(); }catch(e){ console.error(e); }
 }
 if(EMBED) start(EMBED);
 else fetch("leads.json").then(r=>r.json()).then(rows=>start({rows:rows.slice(1),meta:rows[0]}))

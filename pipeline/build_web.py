@@ -24,6 +24,12 @@ def sheet(embedded):
     RC_NAMES.update(sm["regional_centers"])
     meta = {"fetched": sm.get("fetched") or "", "hot": sm["tier_cutoffs"]["Hot"], "warm": sm["tier_cutoffs"]["Warm"],
             "listings": sm["raw_listings"], "total": sm["count"]}
+    # For the chat on the sheet: how the score is built, and where the data comes from.
+    meta["min_score"], meta["max_score"] = sm["min_score"], sm["max_score"]
+    meta["factors"] = [{"factor": f["label"], "group": sm["group_label"].get(f["group"], f["group"]),
+                        "points": f.get("wlabel") or ("+%d" % f["w"] if f["w"] >= 0 else str(f["w"])),
+                        "rule": f["rule"], "n": sm["factor_counts"].get(f["k"], 0)} for f in sm["factors"]]
+    meta["source"] = sm["sources"]["sdp_network"]["url"]
     rows = [{"id": x["id"], "tier": x["tier"], "score": x["score"], "name": x["name"], "org": x["org"],
              "email": x["email"], "phone": x["phone"], "city": x["city"], "n": x["org_size"],
              "kids": x["org_kids"], "groups": x["flags"]["groups"], "langs": ", ".join(l for l in x["langs"] if l != "Regional Centers" and l not in RC_NAMES),
@@ -32,7 +38,10 @@ def sheet(embedded):
              "email2": ", ".join(x["more_emails"]), "phone2": ", ".join(x["more_phones"]),
              "social": [l["url"] for l in x["social"]],
              "rate": x["cost"], "rcs": x["rcs"], "trained": x["trained_year"] or "",
-             "county": x["county"], "zip": x["zip"]}
+             "county": x["county"], "zip": x["zip"],
+             # what the profile says, as short keys (used by the chat's filters)
+             "says": [k for k in ("school", "academics", "edu", "behavioral", "nonverbal", "virtual", "capacity") if x["pts"].get(k)]
+                     + [k for k in ("recent", "adult_only", "thin") if x["flags"].get(k)]}
             for x in embedded["facilitators.json"]]
     tpl = open(os.path.join(WEB, "sheet_app.html"), encoding="utf-8").read()
     assert "/*__DATA__*/null" in tpl

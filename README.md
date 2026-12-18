@@ -107,6 +107,14 @@ facilitators?", "make me a spreadsheet of Hot leads with an email".
 The chat code is the last part of the script in `web/app.html` (search for
 `Chat window ("Ask the data")`); the Anthropic SDK is `web/vendor/anthropic-sdk.js`.
 
+**On the lead sheet too.** `web/sheet.html` (and `web/sheet/`) has the same chat as a
+floating window: a **✦ Ask the data** button bottom-right opens it; drag the title bar
+to move it and the left or top edge to resize it. The sheet itself is unchanged. It
+uses the sheet's own rows, including the revenue estimate from the three yellow
+numbers, and is labelled `if-lead-sheet` in the relay's logs. A name in an answer jumps
+to that row. The button only appears on the published site. The code sits in
+`web/sheet_app.html` under the same `Chat window ("Ask the data")` heading.
+
 ### Outreach tracking (the "engagement" half of the tiers)
 
 In each facilitator's panel you can mark what happened after you reached out
