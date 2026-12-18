@@ -245,3 +245,16 @@ REGIONAL_CENTERS = {
     "Valley Mountain":   ("Valley Mountain Regional Center", "Stockton", 37.9577, -121.2908),
     "Westside":          ("Westside Regional Center", "Culver City", 33.9900, -118.3900),
 }
+
+
+# A quote that may be about the facilitator's own family rather than their clients. The chat
+# on the lead sheet is told to keep these out of outreach. It errs towards flagging.
+_REL = r"(sons?|daughters?|child|children|kids?|boys?|girls?|brothers?|sisters?|siblings?|famil(y|ies)|grandsons?|granddaughters?|grandchild(ren)?|nephews?|nieces?|uncles?|aunts?|husband|wife|mother|father|mom|dad|loved ones?)"
+OWN_FAMILY = (
+    r"\b(my|our|her|his|mi|mis|nuestr[oa]s?)\s+(\w+\s+){0,3}?" + _REL + r"\b"
+    r"|\b(have|has|had|having|raising|raised)\s+(\w+\s+){0,4}?(sons?|daughters?|brothers?|sisters?|siblings?|uncles?|aunts?|grandsons?|granddaughters?|child|children)\b"
+    r"|\b(parent|mother|father|mom|dad|grandmother|grandfather|grandparent|sibling|sister|brother|mam[aá]|pap[aá]|madre|padre)\s+(of|to|de|who has)\b"
+    r"|\b(as|am|is|i'm|i’m)\s+(an?\s+|the\s+)?(\w+\s+){0,3}?(parent|mother|father|mom|dad)\b"
+    r"|\ba (mom|mother|dad|father) who\b|\bfamily members?\b|\bown (autistic |adult )?(child|children|son|daughter|family|kids)\b"
+    r"|\b\d+\s+siblings?\b|\ba sibling with\b"
+)
