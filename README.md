@@ -158,7 +158,7 @@ browser** — nothing is sent anywhere. Use **⭳ CSV** to export your list with
   Center's office and marked as a guess.
 - **Duplicates merged.** The directory has 534 listings but many people list
   themselves 2–4 times. Listings with the same name (or same email + surname)
-  are merged, leaving 429 distinct facilitators. A merge can occasionally be wrong.
+  are merged, leaving 427 distinct facilitators. A merge can occasionally be wrong.
 - **Service codes are a proxy.** The directory doesn't publish DDS service codes.
 
 ---
