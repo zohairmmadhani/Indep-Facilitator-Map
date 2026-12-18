@@ -256,5 +256,5 @@ OWN_FAMILY = (
     r"|\b(parent|mother|father|mom|dad|grandmother|grandfather|grandparent|sibling|sister|brother|mam[aá]|pap[aá]|madre|padre)\s+(of|to|de|who has)\b"
     r"|\b(as|am|is|i'm|i’m)\s+(an?\s+|the\s+)?(\w+\s+){0,3}?(parent|mother|father|mom|dad)\b"
     r"|\ba (mom|mother|dad|father) who\b|\bfamily members?\b|\bown (autistic |adult )?(child|children|son|daughter|family|kids)\b"
-    r"|\b\d+\s+siblings?\b|\ba sibling with\b"
+    r"|\b\d+\s+siblings?\b|\ban? (\w+ )?(sibling|sister|brother|son|daughter) (with|who)\b"
 )
