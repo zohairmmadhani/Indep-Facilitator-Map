@@ -583,6 +583,12 @@ function chatLangs(x){
   return (x.langs||"").split(", ").filter(l=>/^[A-Za-z]{3,}( [A-Za-z]+)?$/.test(l) && !/^(regional centers|hourly|variable|volunteer|negotiable)$/i.test(l));
 }
 const chatRev=x=>Math.round(est(x));
+// The reason travels with the number, so a $0 or a shared total cannot be read as "about the same as the others".
+function chatRevWhy(x){
+  const who=x.n>1?x.kids+" of the "+x.n+" facilitators in this organisation say":(x.kids?"this facilitator works alone and says":"this facilitator works alone and their profile does not say");
+  const tail=x.n>1?(x.kids?" they serve school-age kids; this one figure is shared by the whole organisation":" they serve school-age kids, so the estimate is $0"):(x.kids?" they serve school-age kids":" they serve school-age kids, so the estimate is $0");
+  return "$"+chatRev(x).toLocaleString("en-US")+": "+who+tail;
+}
 const CHAT_REV_NOTE=()=>"Estimated revenue a year = facilitators in the organisation who say they serve school-age kids x "+VARS.clients+" clients each x "+VARS.share+"% referred and signed up x $"+VARS.rev+" per family. The three numbers are the person's own assumptions at the top of the sheet, not measured. Facilitators in one organisation share one total, so do not add their rows together.";
 
 function chatBuildTools(){
@@ -756,7 +762,7 @@ function chatSorted(a){
 function chatRow(x){
   chatSeen(x);
   return {name:x.name, organisation:x.org||undefined, tier:x.tier, lead_score:x.score, city:x.city||undefined, county:x.county||undefined,
-    regional_centers_ticked:x.rc, facilitators_in_organisation:x.n, estimated_revenue_a_year_usd:chatRev(x),
+    regional_centers_ticked:x.rc, facilitators_in_organisation:x.n, estimated_revenue_a_year:chatRevWhy(x),
     says:chatSaysOf(x), needs_mentioned:(x.needs||[]).map(n=>n.t), languages:chatLangs(x),
     email:x.email||undefined, phone:x.phone||undefined, website:x.web||undefined, trained_year:x.trained||undefined};
 }
@@ -765,7 +771,7 @@ function chatSearch(a){
   const out={total_matching:rows.length, returned:Math.min(limit,rows.length), sorted_by:key==="name"?"name, A to Z":key+", highest first",
     facilitators:rows.slice(0,limit).map(chatRow)};
   if(a.one_per_organisation) out.note="One facilitator per organisation: "+before+" facilitators matched, in "+rows.length+" organisations or solo practices.";
-  out.how_to_read="\"says\" comes from keywords in what each facilitator wrote; a profile that does not mention something is not proof they do not do it. Estimated revenue is a rough figure from the person's own three assumptions, shared by everyone in one organisation.";
+  out.how_to_read="\"says\" comes from keywords in what each facilitator wrote; a profile that does not mention something is not proof they do not do it. Estimated revenue is a rough figure from the person's own three assumptions. Every row states its own figure and the reason for it; the figures differ from row to row and "+rows.filter(x=>!x.kids).length+" of the "+rows.length+" matching rows are $0, so quote a figure only for the row it belongs to.";
   return out;
 }
 function chatCount(a){
@@ -808,7 +814,7 @@ function chatFacilitator(a){
     place:{city:x.city||null, county:x.county||null, zip:x.zip||null},
     regional_centers_ticked:x.rc, regional_centers:x.rcs, languages:chatLangs(x),
     rate_as_written:x.rate||null, trained_year:x.trained||null,
-    estimated_revenue_a_year_usd:chatRev(x),
+    estimated_revenue_a_year:chatRevWhy(x),
     organisation_detail:x.n>1?{facilitators_listed:x.n, of_whom_say_they_serve_school_age_kids:x.kids, the_others:peers.map(y=>({name:y.name, tier:y.tier, lead_score:y.score}))}:undefined,
     how_to_read:"Points are matched by keyword in what the facilitator wrote, so the quote is the evidence. A quote under needs mentioned may refer to their own family. A profile that does not mention something is not proof they do not do it. "+CHAT_REV_NOTE()};
 }
