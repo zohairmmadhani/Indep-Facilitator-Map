@@ -85,6 +85,28 @@ dragged to reorder and resized. It also shows **needs mentioned** on each profil
 (autism, ADHD, behavior support…, with the quote) and any **other email/phone**
 found on the facilitator's own website by `pipeline/fetch_contacts.py`.
 
+### Ask the data (chat)
+
+The map has a chat panel on the right (**✦ Ask the data**). Ask in plain English:
+"who should I contact first in Orange County?", "which organisations list several
+facilitators?", "make me a spreadsheet of Hot leads with an email".
+
+- **Grounded.** The AI model never sees the whole dataset. It picks from a short menu
+  of lookups (search, count, one facilitator, organisations, regional centers,
+  overview, two file builders) that run in the page and return only the rows asked for.
+- **No setup, no key in this repo.** Questions go through the shared relay
+  (`br-demand-mapper-chat…workers.dev`, label `if-lead-map`), which holds the API key
+  and records each question and answer. The page says so on the welcome screen.
+- **Works on the published site only.** The relay ignores other addresses, so
+  `standalone.html` opened from a folder shows a note instead of an answer.
+- **Not sent to the chat:** your outreach status and notes. They stay in your browser,
+  so the chat always uses the profile tier.
+- Chats are saved in the browser (up to 40). Answers can be copied, tables downloaded,
+  long lists exported as CSV. Open a facilitator to get ready-made questions about them.
+
+The chat code is the last part of the script in `web/app.html` (search for
+`Chat window ("Ask the data")`); the Anthropic SDK is `web/vendor/anthropic-sdk.js`.
+
 ### Outreach tracking (the "engagement" half of the tiers)
 
 In each facilitator's panel you can mark what happened after you reached out
