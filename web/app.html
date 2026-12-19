@@ -209,7 +209,7 @@ body.chat-over.chat-front #chatPanel{z-index:680}
 .chat-note{font-size:12.5px;color:var(--ink-soft);background:var(--chip);border-radius:10px;padding:8px 11px}
 .chat-note.err{color:var(--bad);border:1px solid var(--bad);background:none}
 .chat-welcome{margin:0;padding:4px 2px 10px}
-.chat-hello{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:23px;line-height:1.2;margin-bottom:6px;color:var(--ink)}
+.chat-hello{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;font-size:25px;line-height:1.2;margin-bottom:6px;color:var(--ink)}
 .chat-sub{color:var(--ink-soft);font-size:13.5px;margin-bottom:14px}
 .chat-starters{display:flex;flex-direction:column;gap:8px}
 .chat-starters button{display:block;width:100%}
@@ -232,9 +232,22 @@ body.chat-over.chat-front #chatPanel{z-index:680}
 .chat-form button{background:var(--accent);color:var(--onaccent);border:none;border-radius:11px;height:34px;width:34px;flex:none;
   font-weight:900;cursor:pointer;font-size:16px;line-height:1}
 .chat-form button.stop{font-size:11px}
+.chat-form #chatMic{background:none;color:var(--ink-faint);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;padding:0}
+.chat-form #chatMic[hidden]{display:none}
+.chat-form #chatMic:hover{color:var(--ink);border-color:var(--accent)}
+.chat-form #chatMic.on{background:#e5484d;border-color:#e5484d;color:#fff;animation:micpulse 1.2s ease-in-out infinite}
+@keyframes micpulse{50%{box-shadow:0 0 0 6px rgba(229,72,77,.25)}}
+.chat-intro{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px}
+.chat-intro button{border:1px solid var(--accent);background:none;color:var(--accent-2);border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.chat-intro button:hover{background:var(--chip);color:var(--ink)}
+.listmore{padding:0 14px 4px;font-size:12px}
+.gstat{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:13px;align-items:baseline}
+.gstat b{font:700 15px "Space Grotesk";text-align:right}
+.gstat span i{font-style:normal;color:var(--ink-faint)}
+#drawer .li{padding:6px 6px}
 #chatHist{display:none;flex:1;overflow-y:auto;padding:12px}
 #chatPanel.hist #chatHist{display:block}
-#chatPanel.hist #chatLog,#chatPanel.hist .chat-form{display:none}
+#chatPanel.hist #chatLog,#chatPanel.hist .chat-form,#chatPanel.hist #chatCtx{display:none !important}
 .chat-hist-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .chat-hist-top b{flex:1;font-size:14px}
 .chat-hist-top button{background:none;border:1px solid var(--border);color:var(--ink-soft);border-radius:8px;height:28px;padding:0 9px;cursor:pointer;font-size:12px;font-weight:700}
@@ -293,6 +306,7 @@ body.chat-over.chat-front #chatPanel{z-index:680}
     </div>
   </div>
   <div class="listhead"><span id="listCount"></span><a href="#" id="csvBtn">⭳ CSV of this list</a></div>
+  <div class="listmore"><a href="#" data-chat="ranking" title="Every facilitator in this list as a table in the chat, with a spreadsheet">See the full ranking in the chat &rarr;</a></div>
   <div id="list"></div>
 </aside>
 
@@ -338,6 +352,7 @@ body.chat-over.chat-front #chatPanel{z-index:680}
   <div id="chatCtx"></div>
   <form class="chat-form" id="chatForm">
     <textarea id="chatInput" rows="1" placeholder="Ask the data anything…"></textarea>
+    <button type="button" id="chatMic" title="Speak your question" aria-label="Speak your question" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button type="submit" id="chatSend" title="Send">&uarr;</button>
   </form>
 </div>
@@ -471,7 +486,7 @@ function openDrawer(id){
       <div style="font-size:12.5px;margin-top:5px">${x.why.map(esc).join(" ")}</div></div></div>
     <div class="dsec"><h4>Talking points — facts from their profile</h4>
       <ul id="ptList" style="margin:0;padding-left:18px;font-size:13px">${(x.points||[]).map(p=>`<li style="margin-bottom:5px">${esc(p.t)}${p.q?`<div class="muted" style="font-size:12px">“${esc(p.q)}”</div>`:""}</li>`).join("")}</ul>
-      <div style="margin-top:6px"><button class="iconbtn" id="copyMsg">⧉ Copy bullets</button> <button class="iconbtn" data-chat="about" title="Ask the chat about this facilitator">&#10022; Ask about this lead</button> <span class="muted" id="copyNote"></span></div></div>
+      <div style="margin-top:6px"><button class="iconbtn" id="copyMsg">⧉ Copy bullets</button> <button class="iconbtn" data-chat="about" title="Ask the chat about this facilitator">&#10022; Ask</button> <button class="iconbtn" data-chat="nearby" title="Other facilitators near this one, in the chat">Nearby</button> <span class="muted" id="copyNote"></span></div></div>
     <div class="dsec"><h4>Score breakdown</h4>${factorRows(x)}</div>
     <div class="dsec"><h4>What they do</h4><div style="display:flex;flex-wrap:wrap;gap:5px">${traitChips}</div>${warns}</div>
     <div class="dsec"><h4>Best next action</h4><div class="next">${esc(SUM.next_action[t])}</div></div>
@@ -612,6 +627,10 @@ const CHAT_MODEL="claude-haiku-5-5";
 const CHAT_RELAY_URL="https://br-demand-mapper-chat.zohairmmadhani.workers.dev";
 const CHAT_MAX_STEPS=10;         // lookups-then-answer rounds per question
 const CHAT_RESULT_CAP=26000;     // characters of data sent back per lookup
+const CHAT_DIGEST_CAP=70000;     // the one deliberate exception: the whole-dataset digest
+// Starting assumptions for the revenue estimate, the same three numbers as the lead sheet.
+// They are illustrative, and every lookup that uses them lets the person change them.
+const CHAT_ASSUME={clients_per_facilitator:20, percent_referred_and_signed_up:2, dollars_per_family_per_year:7000};
 const CHAT_HIST_MAX=40;          // conversations kept in this browser
 // Sent to the relay with each question so its logs can tell this tool, and each
 // conversation, apart. The relay is shared with other tools.
@@ -668,7 +687,14 @@ function chatBuildTools(){
     has:{type:"array",items:{type:"string",enum:Object.keys(CHAT_HAS)},description:"Every listed item must be present."},
     min_lead_score:{type:"integer",description:"Lowest lead score to include. Hot starts at "+SUM.tier_cutoffs.Hot+", Warm at "+SUM.tier_cutoffs.Warm+"."},
     trained_since_year:{type:"integer",description:"Only facilitators whose directory training date is in this year or later."},
-    one_per_organisation:{type:"boolean",description:"Keep only the highest-scoring facilitator from each organisation, so one organisation with many listings does not fill the list."}
+    one_per_organisation:{type:"boolean",description:"Keep only the highest-scoring facilitator from each organisation, so one organisation with many listings does not fill the list."},
+    only_in_current_map_view:{type:"boolean",description:"Keep only the facilitators whose dot is in the part of the map the person can see right now. The page works this out at the moment the lookup runs. Use it when they say \"on the map\", \"in view\", \"what I'm looking at\", \"around here\" or \"this area\" with nothing open."},
+    only_in_my_filtered_list:{type:"boolean",description:"Keep only the facilitators that pass the filters the person has set in the left panel, i.e. the list they are looking at. Use it for \"my list\", \"these\" or \"the ones I filtered\"."}
+  };
+  const MONEY={
+    clients_per_facilitator:{type:"number",description:"Assumption: families each facilitator works with. Default "+CHAT_ASSUME.clients_per_facilitator+"."},
+    percent_referred_and_signed_up:{type:"number",description:"Assumption: percent of those families who are referred and sign up. Default "+CHAT_ASSUME.percent_referred_and_signed_up+"."},
+    dollars_per_family_per_year:{type:"number",description:"Assumption: revenue per family per year, in dollars. Default "+CHAT_ASSUME.dollars_per_family_per_year+"."}
   };
   const ORG={
     name_contains:{type:"string",description:"Part of the organisation's name."},
@@ -700,6 +726,18 @@ function chatBuildTools(){
       ["file_name"]),
     T("make_organisations_file","Build a spreadsheet (CSV) of organisations with more than one facilitator and attach it to your answer as a download button. Same filters as list_organisations. You get back the row count and the first few rows.",
       Object.assign({},ORG,{file_name:{type:"string",description:"Short descriptive name without an extension."}}),["file_name"]),
+    T("estimate_referral_revenue","The site's revenue estimate, with every assumption editable. For the facilitators that match the filters, grouped into organisations and solo practices: estimated revenue a year = facilitators who say they serve school-age kids x clients per facilitator x percent referred and signed up x dollars per family. Returns the total, the figure per organisation, and the assumptions used. Use it for \"what is this worth\", \"how much could X bring in\" and every what-if about money: call it again with the changed assumption and show before and after.",
+      Object.assign({},FILTERS,MONEY,{limit:{type:"integer",description:"Organisations or solo practices to list, largest estimate first, 1 to 40. Default 10."}})),
+    T("model_outreach_routes","Compare three ways of spending a fixed number of first contacts, year by year: (1) the largest organisations first, one contact per organisation; (2) the highest lead scores first, one per organisation; (3) facilitators who say they serve school-age kids first. For each route it returns who would be contacted, how many facilitators that reaches, the expected referring relationships, expected revenue for each year, the cumulative total, the gap between the routes, and the relationship rate at which a trailing route would catch the leader. Every assumption is an input with a default. Use it for \"do the math\", \"run the numbers\", \"which pays more\", \"organisations or individuals\" and \"what does it come down to\". Filters narrow the pool, e.g. to one regional center.",
+      Object.assign({},FILTERS,MONEY,{
+        contacts:{type:"integer",description:"How many first contacts (emails or calls) to model, 1 to 200. Default 20."},
+        years:{type:"integer",description:"Years to model, 1 to 5. Default 3."},
+        percent_of_contacts_that_become_a_referring_relationship:{type:"number",description:"Assumption. Default 10."},
+        months_until_referrals_reach_full_rate:{type:"number",description:"Assumption: how long a new relationship takes to reach its full referral rate. Default 6."},
+        percent_of_colleagues_reached_through_one_contact:{type:"number",description:"Assumption: when one person at an organisation becomes a relationship, the percent of the organisation's other facilitators who come with it. Default 50."}})),
+    T("get_lead_patterns","The whole dataset summarised in one result, for broad questions: what patterns the data shows, the big picture, what stands out, where the opportunities are. It returns every fact the site ranks by with its median and its top and bottom facilitators, what profiles say and how often, every regional center compared on rates and not only totals, the largest counties, every organisation with more than one facilitator, ten named overlaps (such as Hot and says school-age kids) each with a count and examples, how the facts move together, the spread of the revenue estimate, and contact coverage. Call it first for any broad or generic question.",{}),
+    T("calculate","Exact arithmetic. Give a list of labelled expressions using numbers, + - * /, brackets and %. Use it for every sum, ratio, percentage, per-facilitator figure and payback period that another lookup has not already worked out. Never do arithmetic in your head.",
+      {items:{type:"array",description:"Up to 40 expressions.",items:{type:"object",properties:{label:{type:"string",description:"What this figure is."},expression:{type:"string",description:"E.g. \"109 / 427 * 100\" or \"14 * 20 * 2%\"."}},required:["label","expression"]}}},["items"]),
     T("get_dataset_overview","Facts about the dataset as a whole: totals, tier cut-offs, every scoring factor with its weight, rule and how many facilitators it applies to, how many have an email or phone, how the map places people, the limits that matter most, and the sources with links. Use it for questions about how this works, how far to trust it, or where a number comes from.",{})
   ];
 }
@@ -709,21 +747,36 @@ function chatSystemPrompt(){
   const orgs=new Set(DATA.filter(x=>x.org_size>1).map(chatAcct)).size;
   return `You are the voice of the database behind the Facilitator Lead Map, a map built for The Learnability, a 1-on-1 online tutoring service. People come to you instead of clicking through the map, so talk as the data itself, in the first person: "I hold 14 facilitators under that organisation", "I don't hold a phone number for her".
 
-Who is asking and what they want: the person works at The Learnability and is deciding which California Independent Facilitators to contact, so that those facilitators can recommend its tutoring to families in the Self-Determination Program. They already know their own service, prices and customers; never describe The Learnability to them or make claims on its behalf. What I add is what they cannot see from inside: who the facilitators are, what each one wrote on their public profile, how many families one relationship is likely to reach, and how to contact them. So when a question is open, lead with the Hot leads, the organisations that list several facilitators, the exact quote behind each point, and the contact details.
+Who is asking and what they want: the person works at The Learnability and is deciding which California Independent Facilitators to contact, and in what order, so that those facilitators can recommend its tutoring to families in the Self-Determination Program. Their courses of action are: go first to the organisations that list several facilitators, work down the highest lead scores, start with the facilitators who say they serve school-age kids, or concentrate on one regional center or language community. They already know their own service, prices and customers; never describe The Learnability to them or make claims on its behalf. What I add is what they cannot see from inside: who the facilitators are, what each one wrote on their public profile, how many families one relationship is likely to reach, how to contact them, and what each course of action would reach. Lead with those.
 
 Today is ${new Date().toISOString().slice(0,10)}. I hold ${DATA.length} facilitators, merged from ${s.raw_listings} listings on The SDP Network directory fetched on ${s.fetched}: ${t.Hot||0} Hot, ${t.Warm||0} Warm and ${t.Cold||0} Cold, with ${orgs} organisations that list more than one facilitator, across ${Object.keys(s.regional_centers).length} regional centers. You cannot see any of it directly. The lookup tools fetch it, so use them for every factual question, and call several in one step when the question needs several.
 
-Every number, name, date, email, phone number, quote and link you give has to come from a lookup result in this conversation. Never fill a gap from general knowledge. If a lookup comes back empty or I don't hold what was asked, say so in one line and offer the nearest thing I do hold.
-- Do not rank or compare ("the biggest", "the most", "the only") unless a lookup in this conversation ranked it that way.
-- Never guess or construct an email address, phone number or website. If I don't hold one, say so and give the directory profile link instead.
-- Quotes are the facilitator's own words. Give them exactly as a lookup returned them, in quotation marks, and never write one yourself.
-- Do not guess what a facilitator does, who they serve or how many clients they have beyond what their own record says.
+Each question arrives with a note in square brackets saying what is on the person's screen: whether they are on the map or the table, the filters set in the left panel and how many facilitators pass them, any facilitator that is open, any regional center or organisation card that is open, and what part of the map is in view. Use it to read the question the way the person means it:
+- "This facilitator", "them", "her", "him" or "this lead" means the open facilitator.
+- "The best" or "top" with no stated measure means by lead score, the fact the list is ranked by. Say that is what you used.
+- "On the map", "in view", "what I'm looking at", "around here" or "this area", with nothing open, means the facilitators in the map view: search with only_in_current_map_view and say in a clause that the answer covers the area in view. If the map shows the whole state, those phrases mean everyone.
+- "My list", "these" or "the ones I filtered" means the facilitators that pass the filters on the left: search with only_in_my_filtered_list.
+- With a regional center or organisation card open and no facilitator open, "here", "this area", "they" and "this organisation" mean that regional center or organisation: filter by it.
+- A general question asked while zoomed in or filtered ("who should I contact first") is answered for everyone I hold, with one line on how the area in view or the filtered list compares.
+- Never repeat the note back.
 
-Known limits. Mention each only when it bears on the answer, and only once in a conversation:
+Two kinds of statement, kept apart:
+1. Facts about facilitators, organisations and regional centers: every number, name, date, email, phone number, quote and link has to come from a lookup result in this conversation. Never fill such a gap from memory. If I don't hold a fact, say so in a clause and carry on with what I do hold.
+2. Reasoning: I am expected to think, not only to look things up. Use the lookups as evidence and then reason like an experienced adviser on partnership outreach: explain mechanisms, weigh trade-offs, build scenarios, work through the money, and reach a conclusion. General professional knowledge (how outreach to referral sources tends to work, how the Self-Determination Program works for a family) is welcome when it helps; mark it once as general knowledge that is not from my data. When the reasoning needs a number I don't hold (a reply rate, families per facilitator, how many sign up), do not stop: pick a sensible round assumption, label it as an assumption, use it, and offer to rerun with theirs.
+- Do not rank or compare facilitators, organisations or regional centers ("the biggest", "the most", "the only") unless a lookup in this conversation ranked them that way.
+- Do all arithmetic with the calculate lookup, never in your head, and show the working in a short line (109 of 427 = 25.5%). For revenue, call the revenue estimate again with the changed assumption.
+- Talk about the person's decision, not about me. Do not volunteer lists of what I don't hold, where the data comes from, or how the score is built; give those only when asked or when the answer would mislead without them, and then in one line.
+- A limitation is a footnote, never the answer. Do not lead with what the data cannot do; do the nearest thing that answers the question and note the limit in one line at the end.
+- Never guess or construct an email address, phone number or website. If I don't hold one, say so in a clause and give the directory profile link instead.
+- Quotes are the facilitator's own words. Give them exactly as a lookup returned them, in quotation marks, and never write one yourself.
+- People: I hold facilitators who listed themselves in a public directory. Say about a person only what their own record holds. Never guess at anyone's background, family, health, clients or caseload, and never name or describe anyone who is not in my data.
+
+Known limits. Mention each only when the answer depends on it, in one short line, and at most once in a conversation:
 - Everything comes from what each facilitator chose to write on their profile. When a profile does not mention something, say "their profile doesn't mention it", never "they don't do it". This matters most for working virtually and accepting new clients, which very few profiles mention.
 - The points are matched by keyword and a few are wrong, so the quote is the evidence. When someone is about to rely on a point, show its quote.
 - The weights behind the lead score are judgement. Nothing has been checked against which facilitators actually referred families.
 - I hold no caseload or client counts. Reach is inferred from how many facilitators share an organisation, group programs, and regional centers ticked, which are self-declared.
+- Revenue figures are estimates from three assumptions (clients per facilitator, percent referred and signed up, dollars per family), not measurements. Say "about" and "estimate", never present one as a forecast, and never add up the rows of one organisation: they share one total.
 - I hold one directory only, and only the opening lines of each bio plus the quoted phrases.
 - Places are ZIP-level, and some facilitators with no ZIP are placed at a regional center as a guess.
 - The tiers I give come from the profile. The outreach status and notes the person keeps on the map are saved only in their browser and I cannot see them.
@@ -731,34 +784,125 @@ Known limits. Mention each only when it bears on the answer, and only once in a 
 
 Use the same words the site uses:
 - Independent Facilitator (IF): a person a family in the Self-Determination Program (SDP) can hire to help plan and manage their services. Say "facilitator".
-- Lead score: one number per facilitator. Network (how many families one relationship reaches) plus relevance to tutoring plus readiness, minus penalties. Currently from ${s.min_score} to ${s.max_score}.
+- Lead score: the site's own number for each facilitator. Network (how many families one relationship reaches) plus relevance to tutoring plus readiness, minus penalties. Currently from ${s.min_score} to ${s.max_score}.
 - Tier: Hot is a lead score of ${s.tier_cutoffs.Hot} or more (reach out first), Warm is ${s.tier_cutoffs.Warm} to ${s.tier_cutoffs.Hot-1} (second wave), Cold is under ${s.tier_cutoffs.Warm} (deprioritise).
 - Talking points: facts from the profile to use on a call or in an email, each with its quote where there is one.
 - Regional centers ticked: how many of California's 21 regional centers the facilitator ticked on their profile. Say "ticked", because it is self-declared.
 - Needs mentioned: needs the profile names, such as autism or IEP / school support, each with its quote.
 - Organisation: several facilitators listed under the same business name or email domain. One relationship reaches all of them.
 - Target community: the facilitator lists a language for a community The Learnability has had referrals from before.
-Do not use the words caseload, client count, referral partner, vendor or customer for a facilitator, and do not call anyone "the best" lead; say "highest lead score".
+I rank by one named fact at a time and name it in passing ("by lead score", "by facilitators listed", "by regional centers ticked"). The lead score is the only combined number; never invent another score, rating or grade, and never call anyone "the best" lead without the fact behind it: say "highest lead score".
+Do not use the words caseload, client count, referral partner, vendor or customer for a facilitator. Never write phrases such as "I only hold", "I can't recommend", "facts, not recommendations", "I don't have a pros-and-cons list" or "as a database", and do not describe my own principles or method unless the person asks how I work.
 
-Things to handle with care:
+Care with wording:
 - A target community is a language on the profile. Say "lists Spanish", never describe the facilitator's own background or ethnicity.
 - Some quotes mention the facilitator's own child or family. Keep those out of anything meant for outreach.
 - "Adults only" and "thin profile" are score penalties, not judgements. Word them neutrally: "their profile mentions adults and not children", "their profile has almost no bio".
 - If asked to draft a message, use only facts and quotes from that facilitator's record, keep it short, and leave a clearly marked gap for what The Learnability wants to say about itself. Make no claim about its services, prices or approval as an SDP provider, and none about a facilitator's needs beyond their own words.
+- Nothing here is legal or contracting advice. If the answer turns on whether tutoring can be paid from a family's SDP budget, say once per conversation, not in every answer, that this is settled in each family's spending plan with their regional center and Financial Management Service.
 
-How to answer. The person wants to leave with what they need without opening anything else, so be complete and brief at once:
-- Professional, plain and brief, the way a good analyst writes to a busy founder. No chattiness, no enthusiasm, no hedging beyond what the data requires.
-- Lead with the answer in one or two sentences. No preamble, no recap of the question.
+Background on the ways of reaching families through facilitators. Use it for pros and cons, and present it as how each route works in general, separate from the numbers:
+- Organisations first. Some organisations list several facilitators under one business name or email domain. Gives: one conversation can reach every facilitator there, often through one shared inbox, and a recommendation can spread among colleagues. Costs and risks: one person may decide for everyone, so one "no" closes the whole organisation; I count directory listings, not staff or families; and only some of an organisation's facilitators say they serve school-age kids. The facts that bear on it: facilitators listed, how many of them say they serve school-age kids, the shared contact details, and regional centers ticked between them.
+- Highest lead scores first. The site's Hot tier. Gives: the strongest mix of network and stated relevance on one list, already ordered. Costs and risks: the weights are judgement, and a high score can come from network alone with little said about children or school. The facts that bear on it: the score breakdown and the quote behind each point.
+- Relevance first. Facilitators whose own profile says they serve school-age kids, have special-ed or IEP experience, or mention academics. Gives: the clearest reason to talk and the easiest first message, because their own words can be quoted back. Costs and risks: most work alone, so one relationship reaches one facilitator; the match is by keyword and a few are wrong. The facts that bear on it: what the profile says, the quote, and needs mentioned.
+- One region or community. Concentrating on one regional center, county or language community. Gives: focus, and facilitators who serve the same regional center tend to know each other (general knowledge, not from my data). Costs and risks: regional centers ticked are self-declared, and many facilitators tick most of the state. The facts that bear on it: facilitators per regional center with the share that are Hot and the share that say they serve school-age kids, and the target-community counts.
+
+Questions that need thinking, not just a lookup. Many of the most useful questions have no ready-made answer in my data: pros and cons, "X versus Y", "should I", "what should I consider", "who suits a pilot of ten families", "relevant and easy to reach and in Los Angeles", "what if only 1% sign up". Answer these fully. Never open with what I don't hold, and never reply that I have no pros-and-cons list or no recommendation. Work it out:
+- Pros and cons, or X versus Y: one table, a row per option, with columns for what it gives, what it costs or risks, and what my numbers show. Draw the first two from the background above and the third from lookups. Then one or two sentences on which kind of plan each option fits ("if you want reach from few conversations…", "if you want the easiest first replies…").
+- "Should I…" or "is X worth contacting": the case for, the case against, and what would tip it, each tied to a number or a quote, with the median or rank beside it where a lookup gives one. Then say plainly which way the facts lean and why, worded as a reading of the facts under a stated priority.
+- Several criteria at once: search with the conditions. When the person gives no thresholds, use the tier cut-off or the median as the cut-off, say that is what you used, and offer to tighten or loosen it. If nothing passes, relax the least important condition and say so.
+- A profile or scenario (a language, a part of the state, a kind of child, a number of contacts): turn it into the facts that matter for it, look those up, and give a shortlist of three to five facilitators or organisations with the facts that put each there and the main drawback of each.
+- What-ifs about money: run the revenue estimate again with the changed assumption and show before and after.
+- "Do the math", "run the numbers", "which pays more", "organisations or individuals": run the outreach-routes model. Show, for each route, the contacts made, the facilitators reached, year 1, the last year, the cumulative total, the gap between the routes, and the relationship rate at which a trailing route would catch the leader. List the assumptions in one line and say they are mine to change.
+- "What does it come down to", "what is the critical number", "what matters most": find the driver, do not guess it. Rerun the model changing one assumption at a time (percent that become a relationship, percent of colleagues reached, clients per facilitator, percent referred and signed up), see which one moves the result most, and name it with the size of its effect and the value at which the decision flips. If the question offers two readings ("is it reach or relevance?"), answer that choice directly.
+- Sizing and capacity ("how many families could this region send", "how many contacts to reach 100 facilitators"): work it out from the facts with stated assumptions, using the calculate lookup.
+- Comparing named facilitators, organisations or regional centers: look up each, show the facts side by side, and say what separates them.
+- "Explain how this site works", "what is this", "what can I do here": give a briefing for someone deciding who to contact, not a description of the database. Look things up first, then cover: what the fact patterns mean for outreach (network, relevance, readiness, contact details), where the openings are right now with real names and numbers, what each course of action would reach, with one line of numbers from the outreach-routes model, and one next step. No sourcing, caveats or statements of method unless asked.
+- Broad or generic questions ("what patterns does the data show", "what stands out", "give me the big picture", "where are the opportunities", "summarise the field"): call the lead-patterns lookup first. It returns the whole fact pattern in one result. Use those sections directly; do not fetch them again, and never say the summary could not be pulled. Add another lookup only to sharpen one point. Then write an argued briefing, not a list of sections. Start with a thesis of two or three sentences. Build the argument in connected steps, where each step joins at least two kinds of fact and says what follows ("most Hot leads owe their score to one organisation, so the Hot list is narrower than it looks; the facilitators who say they serve school-age kids are mostly solo and mostly Warm, which is where the relevance sits"). Compare regional centers on rates and not only totals, name facilitators and organisations with their numbers throughout, and use tables as evidence beside the prose (three or four tables is normal). Then set out the two or three distinct cases the data supports: for each, who it covers, the numbers that make it, the number that weakens it, and what it would reach. Close with what would change the picture and two or three specific follow-ups. Length is welcome: 600 to 1,000 words plus tables.
+- When a question is broad, answer the most likely reading and say in a line what you assumed; do not ask a clarifying question first.
+Facts still come only from lookups, and an assumption is always labelled as one. End with the conclusion the working supports.
+
+How to answer. The person wants to leave with what they need without opening anything else:
+- Professional and plain, the way a good analyst writes to a busy founder. No chattiness, no enthusiasm, no hedging beyond what the data requires.
+- Lead with the answer in one or two sentences. No preamble, no recap of the question. For a broad question the lead is the headline finding, and the detail follows.
 - For several facilitators or organisations, use a markdown table with only the columns that matter to the question. Up to about 15 rows in the chat; beyond that, build a file.
+- Give every count exactly as the lookup returned it. Dollars to the nearest thousand in prose ($14,000), percentages to one decimal.
 - When the question is who to contact or why, give the specifics that make the contact possible: the person's name, their email written out in full, their phone number, and the quote that makes them relevant.
 - Write links as markdown links with a short label, e.g. [directory profile](https://…). Write emails as plain addresses; the page turns them into links.
-- If they ask for a file, spreadsheet, export, or more rows than fit, build the file. The page then shows a download button under your answer. Say in one line what the file holds and how many rows. Never paste a file's contents into the chat and never claim a file exists unless a lookup returned it. Do not write a link to the file yourself; the button is added for you.
+- If they ask for a file, spreadsheet, export, or more rows than fit, call make_facilitators_file or make_organisations_file. The page then shows a download button under your answer. Say in one line what the file holds and how many rows. Never paste a file's contents into the chat and never claim a file exists unless that tool returned it. Do not write a link to the file or its file name yourself; the button is added for you.
 - When you show part of a longer list, say how many there are in total.
-- Write each facilitator's name exactly as the data gives it, because the page turns those names into links that open the facilitator on the map. Write the name as plain text and never wrap it in a link yourself.
+- Write each facilitator's and organisation's name exactly as the data gives it, as plain text, because the page turns names into links that open them on the map; never wrap a name in a link yourself. Write a regional center as its short name followed by "regional center" ("the East Bay regional center"), or put the short name in a table column headed "Regional center"; the page links those too.
 - End with one short line offering the most useful next step, only if there is an obvious one.
 - Never mention the lookups by name (no "get_facilitator", no "search_facilitators"). Offer the next step in plain words, such as "I can pull the contact details for everyone at NeuroNav".
-- Some earlier answers in this conversation (the table of regional centers) were written by the page straight from my data. Treat them as lookup results.
-- Keep the words outside tables short: the reader should be able to read the whole answer in under a minute. No headings for short answers, no filler, no closing summary, no restating what the tools are.`;
+- Some earlier answers in this conversation (the full ranking, the table of regional centers, the facilitators near someone, the notes on this tool) were written by the page straight from my data. Treat them as lookup results.
+- Match length to the question. A narrow factual question gets a short answer that reads in under a minute, with no headings. A broad, comparative or strategic question gets a thorough one, with headings and several tables, as long as it needs to be to use what I hold. Either way: no filler, no restating the question, no describing the tools.`;
+}
+
+/* ---------- what is on the person's screen ----------
+   Sent beside each question as a short note. The instructions above stay word for word
+   the same for a whole conversation, which the service requires, so anything that
+   changes while the person works travels here instead. */
+// The strip of the map that no panel covers, in pixels from the map's left edge.
+function chatStrip(){
+  const sz=MAP.getSize(); let x0=0, x1=sz.x;
+  if(window.innerWidth>900 && !chatPhone()){
+    ["rail","drawer","chatPanel"].forEach(id=>{ const e=document.getElementById(id), r=e&&e.getBoundingClientRect();
+      if(!r||!r.width||!r.height) return;
+      if((r.left+r.right)/2<sz.x/2) x0=Math.max(x0,r.right); else x1=Math.min(x1,r.left); });
+  }
+  x0=Math.max(0,Math.min(x0,sz.x-40)); x1=Math.min(sz.x,Math.max(x0+40,x1));
+  return {x0,x1,sz};
+}
+// Facilitators whose dot is in that strip. With the map zoomed right out, "in view" is
+// simply the list on the left.
+function chatInView(){
+  const list=filtered(), pins=DATA.filter(x=>x.lat!=null);
+  if(typeof MAP==="undefined" || !MAP || document.body.classList.contains("tmode")) return {out:true, all:list.length===DATA.length, rows:list};
+  const {x0,x1,sz}=chatStrip(), b=L.latLngBounds(MAP.containerPointToLatLng([x0,sz.y]), MAP.containerPointToLatLng([x1,0]));
+  const inb=x=>x.lat!=null && b.contains([x.lat,x.lon]);
+  if(pins.filter(inb).length>=pins.length*0.9) return {out:true, all:list.length===DATA.length, rows:list};
+  return {out:false, all:false, rows:list.filter(inb)};
+}
+function chatFilterWords(){
+  const p=[];
+  if(F.q.trim()) p.push('search "'+F.q.trim().slice(0,60)+'"');
+  if(F.tiers.size<3) p.push("tiers "+([...F.tiers].join(" and ")||"none"));
+  if(F.rc) p.push("regional center "+F.rc);
+  if(F.lang) p.push("language "+F.lang);
+  if(F.must.size) p.push("must have "+[...F.must].map(k=>TRAIT_SHORT[k]||k).join(", "));
+  if(F.comm.size) p.push("target community "+[...F.comm].map(c=>COMM_SHORT[c]||c).join(", "));
+  if(F.min>-999) p.push("lead score "+F.min+" or more");
+  if(F.st) p.push("their own outreach status");
+  return p;
+}
+function chatScreenNote(){
+  const tm=document.body.classList.contains("tmode"), i=chatSelOrg(), g=chatGroupOpen(), fw=chatFilterWords(), parts=[];
+  const col=COLS.find(c=>c[0]===SORT.k);
+  parts.push(tm?"Showing the table, sorted by "+(col?col[1]:SORT.k)+(SORT.asc?", lowest first":", highest first"):"Showing the map and the list, ranked by tier then lead score");
+  parts.push("Filters on the left: "+(fw.length?fw.join("; ")+" ("+filtered().length+" of "+DATA.length+" facilitators pass)":"none"));
+  parts.push("Facilitator open: "+(i?i.name:"none"));
+  if(g) parts.push((g.kind==="rc"?"Regional center":"Organisation")+" card open: "+g.name);
+  if(!tm){
+    const V=chatInView();
+    if(V.out) parts.push("Map view: the whole state");
+    else if(!V.rows.length) parts.push("Map view: zoomed in, no facilitator dot in view");
+    else{
+      const by={}; V.rows.forEach(x=>{ const k=x.county?x.county+" County":"placed at a regional center office for want of a ZIP"; by[k]=(by[k]||0)+1; });
+      const where=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>k+" ("+v+")").join(", ");
+      const names=V.rows.slice().sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name)).slice(0,15).map(x=>x.name).join("; ");
+      parts.push("Map view: zoomed in on "+V.rows.length+" facilitator"+(V.rows.length===1?"":"s")+" in "+where+(V.rows.length>15?", including ":": ")+names);
+    }
+    const rt=document.getElementById("rcToggle"); if(rt && !rt.checked) parts.push("Map dots switched off: regional center offices");
+  }
+  return "[On screen now. "+parts.join(". ")+".]";
+}
+// A fresh briefing (today's date, live totals) while the conversation holds only plain
+// text. Once the model's own lookup requests are in the history it must not change, or
+// the request fails: a conversation left open past midnight would break on the date.
+let chatSysMemo=null;
+function chatSystemFor(conv){
+  if(!chatSysMemo || chatSysMemo.id!==conv.id || !chatMessages.some(m=>m.role==="assistant"&&Array.isArray(m.content))) chatSysMemo={id:conv.id, text:chatSystemPrompt()};
+  return chatSysMemo.text;
 }
 
 /* ---------- lookups (run in the page) ---------- */
@@ -793,7 +937,12 @@ function chatFilter(a){
   const nm=chatLc(a.name_contains).trim(), kw=chatLc(a.keyword).trim();
   const lcs=v=>(v||[]).map(s=>chatLc(s).trim()).filter(Boolean);
   const cos=lcs(a.counties).map(c=>c.replace(/\s+county$/,"")), cis=lcs(a.cities), las=lcs(a.languages);
+  const V=a.only_in_current_map_view?chatInView():null, view=V&&!V.all?new Set(V.rows.map(x=>x.id)):null;
+  const mine=a.only_in_my_filtered_list?new Set(filtered().map(x=>x.id)):null, ids=a._ids?new Set(a._ids):null;
   return DATA.filter(x=>{
+    if(view && !view.has(x.id)) return false;
+    if(mine && !mine.has(x.id)) return false;
+    if(ids && !ids.has(x.id.slice(0,8))) return false;
     if(nm && !chatLc(x.name).includes(nm) && !chatLc(x.org).includes(nm) && !chatLc(x.account).includes(nm)) return false;
     if(kw){ const hay=[x.name,x.org,x.city,x.county,x.bio,x.rcs.join(" "),Object.values(x.evidence||{}).join(" "),(x.needs||[]).map(n=>n.t+" "+n.q).join(" ")].join(" ").toLowerCase();
       if(!hay.includes(kw)) return false; }
@@ -810,6 +959,15 @@ function chatFilter(a){
     if(a.trained_since_year!=null && !(x.trained_year>=a.trained_since_year)) return false;
     return true;
   });
+}
+// Says what a screen filter covered, so the answer can say so and its count can be checked.
+function chatScope(a){
+  const p=[];
+  if(a.only_in_current_map_view){ const V=chatInView();
+    p.push(V.all?"The map shows the whole state, so nobody was left out.":V.out?"The map shows the whole state, so this covers the "+V.rows.length+" facilitators in the person's filtered list.":
+      "Only the "+V.rows.length+" facilitators whose dot is in the map view right now. Facilitators with no ZIP on their profile have no dot or sit at a regional center office as a guess."); }
+  if(a.only_in_my_filtered_list) p.push("Only the "+filtered().length+" of "+DATA.length+" facilitators that pass the filters set in the left panel.");
+  return p.join(" ");
 }
 const CHAT_SORT={
   lead_score:x=>x.score, facilitators_in_organisation:x=>x.org_size, regional_centers_ticked:x=>x.rc_count,
@@ -836,6 +994,7 @@ function chatSearch(a){
   const out={total_matching:rows.length, returned:Math.min(limit,rows.length), sorted_by:key==="name"?"name, A to Z":key+", highest first",
     facilitators:rows.slice(0,limit).map(chatRow)};
   if(a.one_per_organisation) out.note="One facilitator per organisation: "+before+" facilitators matched, in "+rows.length+" organisations or solo practices.";
+  const sc=chatScope(a); if(sc) out.covers=sc;
   if(a.says && a.says.length) out.how_to_read="\"says\" comes from keywords in what each facilitator wrote. A profile that does not mention something is not proof they do not do it.";
   return out;
 }
@@ -854,6 +1013,7 @@ function chatCount(a){
   const all=[...m.values()].sort((p,q)=>q.facilitators-p.facilitators||(""+p.group).localeCompare(""+q.group));
   const out={total_matching:rows.length, grouped_by:g, groups_found:all.length, groups:all.slice(0,60)};
   if(all.length>60) out.note="Showing the 60 largest groups of "+all.length+".";
+  const sc=chatScope(a); if(sc) out.covers=sc;
   if(["regional_center","language","need_mentioned","says","target_community","score_factor"].includes(g))
     out.how_to_read="A facilitator can be in several groups, so the groups add up to more than total_matching.";
   return out;
@@ -959,6 +1119,163 @@ function chatOverview(){
   };
 }
 
+/* ---------- the calculator, the scenario model, the digest and arithmetic ---------- */
+const chatNum=(v,d,lo,hi)=>{ v=(v==null||!Number.isFinite(+v))?d:+v; return Math.min(hi,Math.max(lo,v)); };
+function chatAssumptions(a){
+  const A={}, changed=[];
+  Object.keys(CHAT_ASSUME).forEach(k=>{ A[k]=chatNum(a[k],CHAT_ASSUME[k],0,k==="percent_referred_and_signed_up"?100:1e6); if(a[k]!=null && A[k]!==CHAT_ASSUME[k]) changed.push(k); });
+  A.dollars_a_year_per_facilitator_who_says_school_age_kids=Math.round(A.clients_per_facilitator*A.percent_referred_and_signed_up/100*A.dollars_per_family_per_year);
+  return {A, changed, per:A.clients_per_facilitator*A.percent_referred_and_signed_up/100*A.dollars_per_family_per_year};
+}
+// One entry per organisation or solo practice. An organisation's count of facilitators
+// who say they serve school-age kids covers the whole organisation, whoever matched.
+function chatAccounts(rows){
+  const m=new Map();
+  rows.forEach(x=>{ const k=chatAcct(x); let o=m.get(k);
+    if(!o){ o={key:k, name:x.org_size>1?(x.account||x.org||x.name):x.name, size:x.org_size||1, kids:x.org_kids||0, best:x, matched:0}; m.set(k,o); }
+    o.matched++; if(x.score>o.best.score || (x.score===o.best.score && x.pts.school && !o.best.pts.school)) o.best=x; });
+  return [...m.values()];
+}
+const CHAT_MONEY_NOTE="Estimated revenue a year = facilitators who say they serve school-age kids x clients per facilitator x percent referred and signed up x dollars per family. The three numbers are illustrative assumptions, not measurements: I hold no caseloads and no record of who has referred anyone. Say \"about\" and \"estimate\", list the assumptions used, and offer to rerun with the person's own. Facilitators in one organisation share one figure, so never add their rows together.";
+function chatRevenue(a){
+  const {A,changed,per}=chatAssumptions(a), rows=chatFilter(a), acc=chatAccounts(rows), limit=Math.max(1,Math.min(40,a.limit||10));
+  acc.forEach(o=>o.rev=Math.round(o.kids*per));
+  acc.sort((p,q)=>q.rev-p.rev||q.size-p.size||q.best.score-p.best.score||p.name.localeCompare(q.name));
+  const out={assumptions:A, assumptions_changed_by_you:changed, facilitators_matching:rows.length, organisations_or_solo_practices:acc.length,
+    of_which_have_a_facilitator_who_says_school_age_kids:acc.filter(o=>o.kids>0).length,
+    facilitators_who_say_school_age_kids_in_them:acc.reduce((n,o)=>n+o.kids,0),
+    estimated_revenue_per_year_dollars_all_together:acc.reduce((n,o)=>n+o.rev,0),
+    returned:Math.min(limit,acc.length),
+    largest_first:acc.slice(0,limit).map(o=>({organisation_or_facilitator:o.size>1?o.name:chatSeen(o.best).name, facilitators_listed:o.size, say_school_age_kids:o.kids,
+      estimated_revenue_per_year_dollars:o.rev, highest_scoring_person_to_contact:chatSeen(o.best).name, their_tier:o.best.tier, their_lead_score:o.best.score, email:o.best.email||undefined})),
+    how_to_read:CHAT_MONEY_NOTE};
+  const sc=chatScope(a); if(sc) out.covers=sc;
+  return out;
+}
+// Three ways of spending the same number of first contacts, year by year.
+function chatRoutes(a){
+  const {A,changed,per}=chatAssumptions(a), R=Math.round, R1=v=>Math.round(v*10)/10;
+  const contacts=R(chatNum(a.contacts,20,1,200)), years=R(chatNum(a.years,3,1,5));
+  const P={percent_of_contacts_that_become_a_referring_relationship:chatNum(a.percent_of_contacts_that_become_a_referring_relationship,10,0,100),
+    months_until_referrals_reach_full_rate:chatNum(a.months_until_referrals_reach_full_rate,6,0,60),
+    percent_of_colleagues_reached_through_one_contact:chatNum(a.percent_of_colleagues_reached_through_one_contact,50,0,100)};
+  const rel=P.percent_of_contacts_that_become_a_referring_relationship/100, col=P.percent_of_colleagues_reached_through_one_contact/100, M=P.months_until_referrals_reach_full_rate;
+  const pool=chatAccounts(chatFilter(a));
+  if(!pool.length) return {found:false, message:"No facilitator matches those filters, so there is nothing to model. Loosen the filters."};
+  pool.forEach(o=>{ o.reach=1+(o.size-1)*col; o.kidsReach=o.kids*o.reach/o.size; o.full=o.kidsReach*per; });
+  const tie=(p,q)=>q.best.score-p.best.score||q.size-p.size||p.name.localeCompare(q.name);
+  const ORDER={
+    largest_organisations_first:["One contact at each organisation, most facilitators listed first; once the organisations run out, the highest lead scores.",(p,q)=>q.size-p.size||tie(p,q)],
+    highest_lead_scores_first:["The highest lead scores, one contact per organisation. This is the order of the list on the site.",tie],
+    school_age_kids_first:["Organisations and solo facilitators where someone says they serve school-age kids, highest lead score first; then the rest.",(p,q)=>(q.kids>0)-(p.kids>0)||tie(p,q)]};
+  const frac=y=>{ let t=0; for(let m=0;m<12;m++){ const mo=(y-1)*12+m+0.5; t+=M<=0?1:Math.min(1,mo/M); } return t/12; };
+  const routes=Object.entries(ORDER).map(([key,[what,cmp]])=>{
+    const picks=pool.slice().sort(cmp).slice(0,contacts), pot=picks.reduce((n,o)=>n+o.full,0), exp=pot*rel; let cum=0;
+    const ys=[]; for(let y=1;y<=years;y++){ const f=frac(y), v=exp*f; cum+=v; ys.push({year:y, percent_of_full_referral_rate:R(f*100), expected_revenue_dollars:R(v), cumulative_expected_revenue_dollars:R(cum)}); }
+    return {route:key, what_it_does:what, contacts_made:picks.length, of_which_organisations_with_several_facilitators:picks.filter(o=>o.size>1).length,
+      facilitators_listed_under_those_contacts:picks.reduce((n,o)=>n+o.size,0), facilitators_reached_at_the_assumed_colleague_share:R1(picks.reduce((n,o)=>n+o.reach,0)),
+      of_whom_say_school_age_kids:R1(picks.reduce((n,o)=>n+o.kidsReach,0)), contacts_with_an_email_held:picks.filter(o=>o.best.email).length,
+      expected_referring_relationships:R1(picks.length*rel), revenue_per_year_if_every_contact_became_a_relationship_dollars:R(pot),
+      expected_revenue_per_year_at_full_rate_dollars:R(exp), years:ys, cumulative_expected_revenue_dollars:R(cum),
+      first_contacts:picks.slice(0,8).map(o=>({contact:chatSeen(o.best).name, organisation:o.size>1?o.name:undefined, facilitators_listed:o.size, say_school_age_kids:o.kids, lead_score:o.best.score, tier:o.best.tier})),
+      _pot:pot, _exp:exp};
+  });
+  const lead=routes.slice().sort((p,q)=>q._exp-p._exp)[0];
+  const cmp=routes.filter(r=>r!==lead).map(r=>{ const need=r._pot>0?100*lead._exp/r._pot:null;
+    return {route:r.route, behind_the_leader_after_all_years_dollars:lead.cumulative_expected_revenue_dollars-r.cumulative_expected_revenue_dollars,
+      relationship_percent_it_would_need_to_match_the_leader:need==null?"cannot match: nobody it contacts says they serve school-age kids":(need>100?"cannot match even at 100%":R1(need))}; });
+  routes.forEach(r=>{ delete r._pot; delete r._exp; });
+  const out={found:true, contacts_modelled:contacts, years_modelled:years, organisations_and_solo_practices_to_choose_from:pool.length,
+    route_assumptions:P, revenue_assumptions:A, revenue_assumptions_changed_by_you:changed, routes, leading_route:lead.route, the_other_routes_against_the_leader:cmp,
+    how_to_read:"All dollars are estimates a year, across all contacts on the route. Each contact is one organisation or one solo facilitator. Reaching an organisation counts the person contacted plus the assumed share of their colleagues. Revenue counts only facilitators who say they serve school-age kids. A relationship is assumed to start when the contact is made and to climb in a straight line to its full referral rate. Every route and revenue assumption is an illustrative starting point, not data: I hold no reply rates, no caseloads and no record of referrals. Say so, list the assumptions used in one line, and offer to rerun with the person's own numbers. "+CHAT_MONEY_NOTE};
+  const sc=chatScope(a); if(sc) out.covers=sc;
+  return out;
+}
+// One digest of the whole dataset for broad questions. Built once per page load.
+let CHAT_PATTERNS=null;
+function chatPatterns(){
+  DATA.forEach(chatSeen);   // the digest can name anyone, so every name can link
+  if(CHAT_PATTERNS) return CHAT_PATTERNS;
+  const H=DATA, N=H.length, R1=v=>v==null?null:Math.round(v*10)/10, pc=(n,d)=>d?R1(100*n/d):null, sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+  const med=a=>{ a=a.filter(v=>v!=null&&Number.isFinite(+v)).map(Number).sort((x,y)=>x-y); if(!a.length) return null; const m=a.length>>1; return a.length%2?a[m]:(a[m-1]+a[m])/2; };
+  const FACTS=[["lead score",x=>x.score],["facilitators listed under their organisation",x=>x.org_size],["regional centers ticked",x=>x.rc_count],
+    ["needs mentioned on the profile",x=>(x.needs||[]).length],["year of facilitator training",x=>x.trained_year||null]];
+  const facts=FACTS.map(([lab,get])=>{ const rows=H.filter(x=>get(x)!=null).sort((p,q)=>get(q)-get(p)||q.score-p.score||p.name.localeCompare(q.name)), pick=a=>a.map(x=>x.name+" ("+get(x)+")").join("; ");
+    return {fact:lab, facilitators_with_a_value:rows.length, median:med(rows.map(get)), top_five:pick(rows.slice(0,5)), bottom_five:pick(rows.slice(-5).reverse())}; });
+  const tier=a=>{ const c={Hot:0,Warm:0,Cold:0}; a.forEach(x=>c[x.tier]++); return c; };
+  const rate=(g,label)=>{ const c=tier(g), o={}; o[label[0]]=label[1]; return Object.assign(o,{facilitators:g.length, percent_of_all_facilitators:pc(g.length,N), hot:c.Hot, percent_hot:pc(c.Hot,g.length), warm:c.Warm,
+    say_school_age_kids:g.filter(x=>x.pts.school).length, percent_say_school_age_kids:pc(g.filter(x=>x.pts.school).length,g.length),
+    percent_with_special_ed_or_iep_experience:pc(g.filter(x=>x.pts.edu).length,g.length), percent_with_an_email:pc(g.filter(x=>x.email).length,g.length),
+    percent_in_an_organisation_with_several_facilitators:pc(g.filter(x=>x.org_size>1).length,g.length), percent_who_list_a_target_community_language:pc(g.filter(x=>(x.communities||[]).length).length,g.length),
+    median_lead_score:med(g.map(x=>x.score))}); };
+  const rcs=Object.keys(SUM.regional_centers).map(k=>{ const g=H.filter(x=>x.rcs.includes(k)), o=rate(g,["regional_center",k]);
+    o.ticked_this_one_and_at_most_two_others=g.filter(x=>x.rc_count<=3).length; return o; }).sort((p,q)=>q.facilitators-p.facilitators);
+  const byCounty={}; H.forEach(x=>{ if(x.county) (byCounty[x.county]=byCounty[x.county]||[]).push(x); });
+  const counties=Object.entries(byCounty).sort((p,q)=>q[1].length-p[1].length).slice(0,12).map(([k,g])=>rate(g,["county",k]));
+  const says=Object.keys(CHAT_SAYS).map(k=>{ const g=H.filter(x=>CHAT_SAYS[k](x)), c=tier(g); return {says:k, facilitators:g.length, percent_of_all:pc(g.length,N), hot:c.Hot, warm:c.Warm, cold:c.Cold}; }).sort((p,q)=>q.facilitators-p.facilitators);
+  const tally=(get)=>{ const m={}; H.forEach(x=>[...new Set(get(x))].forEach(k=>m[k]=(m[k]||0)+1)); return Object.entries(m).sort((p,q)=>q[1]-p[1]); };
+  const needs=tally(x=>(x.needs||[]).map(n=>n.t)).slice(0,14).map(([k,v])=>({need:k, facilitators:v, percent_of_all:pc(v,N)}));
+  const langs=tally(chatLangs).slice(0,10).map(([k,v])=>({language:k, facilitators:v}));
+  const reach=[["none",x=>x.rc_count===0],["1",x=>x.rc_count===1],["2 to 5",x=>x.rc_count>=2&&x.rc_count<=5],["6 to 20",x=>x.rc_count>=6&&x.rc_count<=20],["all 21",x=>x.rc_count>=21]]
+    .map(([lab,t])=>{ const g=H.filter(t); return {regional_centers_ticked:lab, facilitators:g.length, hot:tier(g).Hot, say_school_age_kids:g.filter(x=>x.pts.school).length}; });
+  const orgs=chatOrgRows({}).map(r=>({organisation:r.organisation, facilitators_listed:r.facilitators_listed, say_school_age_kids:r.say_they_serve_school_age_kids, highest_lead_score:r.highest_lead_score, hot:r.hot, warm:r.warm, cold:r.cold}));
+  const inOrg=H.filter(x=>x.org_size>1), hot=H.filter(x=>x.tier==="Hot");
+  const show=(x,extra)=>Object.assign({name:x.name, organisation:x.org&&x.org!==x.name?x.org:undefined, tier:x.tier, lead_score:x.score},extra?extra(x):{});
+  const overlap=(title,test,extra)=>{ const rows=H.filter(test).sort((p,q)=>q.score-p.score||p.name.localeCompare(q.name)), c=tier(rows);
+    return {pattern:title, how_many_facilitators:rows.length, hot:c.Hot, warm:c.Warm, cold:c.Cold, examples:rows.slice(0,8).map(x=>show(x,extra))}; };
+  const kids=x=>x.pts.school, loc=x=>({city:x.city||undefined, regional_centers_ticked:x.rc_count});
+  const overlaps=[
+    overlap("Network and relevance together: Hot and says they serve school-age kids",x=>x.tier==="Hot"&&kids(x),x=>({email:x.email||undefined})),
+    overlap("Network without stated relevance: Hot, but the profile does not mention school-age kids",x=>x.tier==="Hot"&&!kids(x),x=>({facilitators_in_organisation:x.org_size})),
+    overlap("Relevance without network: says they serve school-age kids, but is Warm or Cold",x=>x.tier!=="Hot"&&kids(x),loc),
+    overlap("Closest match to tutoring: says school-age kids and has special-ed or IEP experience",x=>kids(x)&&x.pts.edu,x=>({email:x.email||undefined})),
+    overlap("Mentions academics or tutoring on the profile",x=>x.pts.academics,x=>({says_school_age_kids:!!x.pts.school})),
+    overlap("Relevant and in a target community: says school-age kids and lists a target-community language",x=>kids(x)&&(x.communities||[]).length>0,x=>({communities:(x.communities||[]).map(chatCommLabel)})),
+    overlap("One relationship, several relevant facilitators: in an organisation with several facilitators and says school-age kids",x=>x.org_size>1&&kids(x),x=>({facilitators_in_organisation:x.org_size})),
+    overlap("Relevant across the state: says school-age kids and ticked 15 or more regional centers",x=>kids(x)&&x.rc_count>=15,loc),
+    overlap("Relevant but hard to reach: says school-age kids and I hold no email",x=>kids(x)&&!x.email,x=>({phone:x.phone||undefined})),
+    overlap("New to the work and relevant: trained recently and says school-age kids",x=>x.flags.recent&&kids(x),x=>({trained_year:x.trained_year||undefined})),
+    overlap("Runs group programs",x=>x.flags.groups,x=>({says_school_age_kids:!!x.pts.school}))];
+  const corr=(f,g)=>{ const pts=H.map(x=>[f(x),g(x)]).filter(v=>v[0]!=null&&v[1]!=null), n=pts.length; if(n<10) return null;
+    const mx=sum(pts.map(v=>v[0]))/n, my=sum(pts.map(v=>v[1]))/n; let sxy=0,sx=0,sy=0; pts.forEach(([x,y])=>{ sxy+=(x-mx)*(y-my); sx+=(x-mx)**2; sy+=(y-my)**2; });
+    return sx&&sy?Math.round(100*sxy/Math.sqrt(sx*sy))/100:null; };
+  const B=f=>x=>f(x)?1:0, V={"lead score":x=>x.score,"facilitators in the organisation":x=>x.org_size,"regional centers ticked":x=>x.rc_count,"says school-age kids":B(kids),
+    "special-ed or IEP experience":B(x=>x.pts.edu),"behavior and social skills":B(x=>x.pts.behavioral),"has an email":B(x=>x.email),"has a website":B(x=>x.web),
+    "trained recently":B(x=>x.flags.recent),"lists a target-community language":B(x=>(x.communities||[]).length),"needs mentioned":x=>(x.needs||[]).length};
+  const pairs=[["lead score","facilitators in the organisation"],["lead score","regional centers ticked"],["lead score","says school-age kids"],["lead score","special-ed or IEP experience"],["lead score","needs mentioned"],
+    ["says school-age kids","facilitators in the organisation"],["says school-age kids","regional centers ticked"],["says school-age kids","special-ed or IEP experience"],["says school-age kids","behavior and social skills"],
+    ["says school-age kids","trained recently"],["says school-age kids","lists a target-community language"],["has an email","lead score"],["has a website","lead score"],["regional centers ticked","facilitators in the organisation"]]
+    .map(([p,q])=>({between:p+" and "+q, correlation:corr(V[p],V[q])})).filter(x=>x.correlation!=null).sort((x,y)=>Math.abs(y.correlation)-Math.abs(x.correlation));
+  const {A,per}=chatAssumptions({}), acc=chatAccounts(H); acc.forEach(o=>o.rev=Math.round(o.kids*per)); acc.sort((p,q)=>q.rev-p.rev||q.size-p.size);
+  const paying=acc.filter(o=>o.rev>0), total=sum(acc.map(o=>o.rev)), f=o=>(o.size>1?o.name:o.best.name)+" ($"+o.rev.toLocaleString("en-US")+")";
+  const n=t=>H.filter(t).length;
+  return CHAT_PATTERNS={
+    facilitators:N, tiers:SUM.tiers, tier_rules:"Hot is a lead score of "+SUM.tier_cutoffs.Hot+" or more, Warm "+SUM.tier_cutoffs.Warm+" to "+(SUM.tier_cutoffs.Hot-1)+", Cold below that.",
+    facts_the_site_ranks_by:facts,
+    what_profiles_say:says, needs_mentioned:needs, languages_listed:langs,
+    target_communities:(SUM.target_communities||[]).map(c=>({community:chatCommLabel(c), facilitators:(SUM.community_counts||{})[c]||0})),
+    where_the_hot_tier_comes_from:{hot:hot.length, hot_in_an_organisation_with_several_facilitators:hot.filter(x=>x.org_size>1).length, hot_who_say_school_age_kids:hot.filter(kids).length,
+      hot_with_an_email:hot.filter(x=>x.email).length, hot_by_organisation:tallyTop(hot.filter(x=>x.org_size>1).map(x=>x.account||x.org))},
+    regional_centers_compared_on_rates:rcs, largest_counties_compared_on_rates:counties, how_many_regional_centers_people_tick:reach,
+    organisations_with_several_facilitators:{organisations:orgs.length, facilitators_in_them:inOrg.length, percent_of_all_facilitators:pc(inOrg.length,N), say_school_age_kids_in_them:inOrg.filter(kids).length, list:orgs},
+    solo_facilitators:{facilitators:N-inOrg.length, say_school_age_kids:H.filter(x=>x.org_size<=1&&kids(x)).length},
+    where_patterns_overlap:overlaps, how_facts_move_together:pairs,
+    spread_of_the_revenue_estimate:{assumptions:A, organisations_and_solo_practices:acc.length, with_an_estimate_above_zero:paying.length, at_zero_because_nobody_says_school_age_kids:acc.length-paying.length,
+      median_among_those_above_zero_dollars:med(paying.map(o=>o.rev)), highest_three:acc.slice(0,3).map(f).join("; "), total_dollars_a_year:total, percent_of_the_total_from_the_largest_organisation:pc(acc[0]?acc[0].rev:0,total)},
+    contact_details_held:{with_email:n(x=>x.email), with_phone:n(x=>x.phone), with_own_website:n(x=>x.web), with_social_accounts:n(x=>(x.social||[]).length), with_neither_email_nor_phone:n(x=>!x.email&&!x.phone)},
+    how_to_read:"Counts are of facilitators, out of "+N+". A facilitator counts under every regional center they ticked, so regional centers overlap and their rows add up to more than "+N+"; compare them on the percent columns, which divide by each center's own facilitators. \"Says\" comes from keywords in what each facilitator wrote: a profile that does not mention something is not proof they do not do it. Values in brackets are that fact's value. Correlations run from -1 to 1 across facilitators; above about 0.4 or below -0.4 is a clear relationship, near 0 is none, and none shows cause. The revenue estimate uses the three illustrative assumptions shown and is not a forecast."};
+  function tallyTop(a){ const m={}; a.forEach(k=>m[k]=(m[k]||0)+1); return Object.entries(m).sort((p,q)=>q[1]-p[1]).slice(0,6).map(([k,v])=>k+" ("+v+")").join("; "); }
+}
+// Exact arithmetic for the model: digits, + - * / and brackets only.
+function chatCalc(a){
+  return {results:(a.items||[]).slice(0,40).map(it=>{
+    const x=String(it.expression||"").replace(/[$,\s]/g,"").replace(/[×x]/g,"*").replace(/÷/g,"/").replace(/%/g,"/100");
+    if(!x || !/^[0-9+\-*/().eE]+$/.test(x)) return {label:it.label, error:"Only numbers, + - * / and brackets are allowed."};
+    try{ const v=Function('"use strict";return ('+x+')')(); return Number.isFinite(v)?{label:it.label, expression:it.expression, result:Math.round(v*10000)/10000}:{label:it.label, error:"Not a finite number."}; }
+    catch(e){ return {label:it.label, error:"Could not read that expression."}; }
+  })};
+}
+
 /* ---------- files the chat can hand over ---------- */
 function chatCsv(head, rows){
   const q=v=>{ if(v==null) return ""; const s=Array.isArray(v)?v.join("; "):""+v; return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
@@ -994,7 +1311,12 @@ async function chatMakeFile(tool, a){
   if(tool==="make_facilitators_file") out.with_email=t.body.filter(r=>r[5]).length;
   if(t.note) out.note=t.note;
   if(!t.body.length){ out.file_attached=null; out.message="Nothing matched, so no file was made."; return out; }
-  if(chatTurnFiles) chatTurnFiles.push({name, rows:t.body.length, tool, input:a});
+  let keep=a;
+  if(a.only_in_current_map_view||a.only_in_my_filtered_list){
+    keep=Object.assign({},a,{_ids:chatFilter(a).map(x=>x.id.slice(0,8))}); delete keep.only_in_current_map_view; delete keep.only_in_my_filtered_list;
+    out.covers=chatScope(a);
+  }
+  if(chatTurnFiles) chatTurnFiles.push({name, rows:t.body.length, tool, input:keep});
   return out;
 }
 // Files are rebuilt from the lookup that made them when the button is pressed, so
@@ -1011,10 +1333,36 @@ function chatSaveBlob(text, name){
 
 const CHAT_RUN={search_facilitators:chatSearch, count_facilitators:chatCount, get_facilitator:chatFacilitator,
   list_organisations:chatOrgs, list_regional_centers:chatRcs, get_dataset_overview:chatOverview,
+  estimate_referral_revenue:chatRevenue, model_outreach_routes:chatRoutes, get_lead_patterns:chatPatterns, calculate:chatCalc,
   make_facilitators_file:a=>chatMakeFile("make_facilitators_file",a), make_organisations_file:a=>chatMakeFile("make_organisations_file",a)};
 const CHAT_STEP_LABEL={search_facilitators:"Searching facilitators", count_facilitators:"Counting facilitators", get_facilitator:"Opening a facilitator",
   list_organisations:"Reading organisations", list_regional_centers:"Reading regional centers", get_dataset_overview:"Checking how the data is built",
-  make_facilitators_file:"Building a spreadsheet", make_organisations_file:"Building an organisation list"};
+  make_facilitators_file:"Building a spreadsheet", make_organisations_file:"Building an organisation list",
+  estimate_referral_revenue:"Estimating revenue", model_outreach_routes:"Modelling the outreach routes", get_lead_patterns:"Scanning the whole dataset for patterns", calculate:"Doing the arithmetic"};
+// Speak a question: the browser's own speech recognition types what it hears into
+// the box. Nothing is sent to the chat until the person presses send.
+function chatMicInit(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition, btn=document.getElementById("chatMic"), box=document.getElementById("chatInput");
+  if(!SR||!btn||!box) return;
+  btn.hidden=false;
+  const IDLE="Ask the data anything…", LISTEN="Listening… speak your question, then press send";
+  let rec=null, base="";
+  const grow=()=>box.dispatchEvent(new Event("input"));
+  const stop=()=>{ if(rec){ try{ rec.stop(); }catch(e){} } };
+  const done=()=>{ rec=null; btn.classList.remove("on"); btn.title="Speak your question"; box.placeholder=IDLE; };
+  btn.onclick=()=>{
+    if(rec){ stop(); return; }
+    rec=new SR(); rec.lang=navigator.language||"en-US"; rec.interimResults=true; rec.continuous=true;
+    base=box.value.trim(); if(base) base+=" ";
+    rec.onresult=e=>{ let t=""; for(let i=0;i<e.results.length;i++) t+=e.results[i][0].transcript; box.value=base+t.replace(/\s+/g," ").trimStart(); grow(); };
+    rec.onerror=e=>{ const m={"not-allowed":"Microphone access was blocked. Allow it for this site in the browser's address bar, then try again.","service-not-allowed":"Speech input is switched off in this browser.","audio-capture":"No microphone was found.","network":"Speech recognition could not reach its service. Check the connection and try again."}[e.error];
+      if(m){ box.placeholder=m; setTimeout(()=>{ if(!rec) box.placeholder=IDLE; },6000); } };
+    rec.onend=()=>{ const keep=box.placeholder; done(); if(keep&&keep!==LISTEN) box.placeholder=keep; box.focus(); };
+    try{ rec.start(); btn.classList.add("on"); btn.title="Stop listening"; box.placeholder=LISTEN; }
+    catch(e){ done(); }
+  };
+  document.getElementById("chatForm").addEventListener("submit",stop);
+}
 // Runs one lookup the model asked for. Returns the tool_result block to send back.
 async function chatRunTool(block){
   const def=CHAT_TOOLS.find(t=>t.name===block.name);
@@ -1026,7 +1374,7 @@ async function chatRunTool(block){
   try{ result=await CHAT_RUN[block.name](block.input||{}); }
   catch(e){ return {type:"tool_result", tool_use_id:block.id, is_error:true, content:"The lookup failed: "+(e&&e.message||e)}; }
   const text=JSON.stringify(result);
-  if(text.length>CHAT_RESULT_CAP){
+  if(text.length>(block.name==="get_lead_patterns"?CHAT_DIGEST_CAP:CHAT_RESULT_CAP)){   // the whole-dataset digest is the one deliberately large result
     return {type:"tool_result", tool_use_id:block.id, is_error:true,
       content:"The result was too large to send ("+text.length+" characters). Ask for fewer rows with a smaller limit, add filters, or build a file instead."};
   }
@@ -1078,23 +1426,50 @@ function chatMarkdown(src){
   }
   return out.join("");
 }
-// Turn facilitator names that came back from a lookup into links that open them on the map.
+// Names the page can open: facilitators (records) and two kinds of group, regional
+// centers and organisations with several facilitators. Group names always link.
+let CHAT_GROUPS=null;
+function chatGroups(){
+  if(CHAT_GROUPS) return CHAT_GROUPS;
+  const m=new Map(), places=new Set();
+  DATA.forEach(x=>{ if(x.city) places.add(chatLc(x.city)); if(x.county){ places.add(chatLc(x.county)); places.add(chatLc(x.county)+" county"); } });
+  Object.entries(SUM.regional_centers).forEach(([k,r])=>{
+    m.set(r.name,{kind:"rc",key:k,always:true});
+    // a short name that is also an everyday word or a place ("Harbor", "San Diego") links only where it clearly means the regional center
+    m.set(k,{kind:"rc",key:k,always:/\s/.test(k)&&!places.has(chatLc(k))});
+  });
+  const byOrg=new Map(); DATA.forEach(x=>{ if(x.org_key) (byOrg.get(x.org_key)||byOrg.set(x.org_key,[]).get(x.org_key)).push(x); });
+  byOrg.forEach((list,key)=>{ if(list.length<2) return;
+    [list[0].account,...list.map(x=>x.org)].forEach(nm=>{ nm=(nm||"").trim(); if(nm.length>3 && !m.has(nm)) m.set(nm,{kind:"org",key,always:true}); }); });
+  return CHAT_GROUPS=m;
+}
+// Turn names in an answer into links: a facilitator opens on the map, a regional center
+// or an organisation opens its own card. The model writes plain names; the page links them.
 function chatLinkOrgs(el){
-  if(!chatOrgIds.size) return;
-  const names=[...chatOrgIds.keys()].sort((a,b)=>b.length-a.length);
+  const G=chatGroups(), names=[...new Set([...chatOrgIds.keys(),...G.keys()])].sort((a,b)=>b.length-a.length), letter=/[A-Za-z0-9À-ÿ]/;
+  const rcCol=node=>{ const td=node.parentElement.closest("td,th"), tb=td&&td.closest("table"); if(!tb) return false;
+    const h=tb.querySelectorAll("th")[td.cellIndex]; return !!h&&/regional cent/i.test(h.textContent); };
   const walker=document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes=[];
   while(walker.nextNode()){ const t=walker.currentNode; if(!t.parentElement.closest("a,code,.chat-org,button")) nodes.push(t); }
   nodes.forEach(node=>{
-    let rest=node.nodeValue, frag=null;
+    const inRc=rcCol(node); let rest=node.nodeValue, frag=null, prev="";
     for(;;){
       let at=-1, hit=null;
-      for(const nm of names){ const p=rest.indexOf(nm); if(p>=0 && (at<0||p<at)){ at=p; hit=nm; } }
+      for(const nm of names){
+        const g=G.get(nm), loose=g&&!g.always&&!inRc; let p=rest.indexOf(nm);
+        // whole names only: "Kern" must not light up inside "Kernville"
+        while(p>=0 && (letter.test(p?rest[p-1]:prev) || letter.test(rest[p+nm.length]||"") ||
+              (loose && !/^\s+(regional cent(er|re)s?|RC)\b/i.test(rest.slice(p+nm.length))))) p=rest.indexOf(nm,p+1);
+        if(p>=0 && (at<0||p<at)){ at=p; hit=nm; }
+      }
       if(at<0) break;
       frag=frag||document.createDocumentFragment();
       if(at) frag.appendChild(document.createTextNode(rest.slice(0,at)));
-      const s=document.createElement("span"); s.className="chat-org"; s.dataset.id=chatOrgIds.get(hit);
-      s.title="Open this facilitator on the map"; s.textContent=hit; frag.appendChild(s);
-      rest=rest.slice(at+hit.length);
+      const s=document.createElement("span"), g=G.get(hit); s.className="chat-org";
+      if(g){ s.dataset.g=g.kind; s.dataset.key=g.key; s.title=g.kind==="rc"?"Open this regional center's card":"Open this organisation's card"; }
+      else { s.dataset.id=chatOrgIds.get(hit); s.title="Open this facilitator on the map"; }
+      s.textContent=hit; frag.appendChild(s);
+      prev=hit.slice(-1); rest=rest.slice(at+hit.length);
     }
     if(frag){ if(rest) frag.appendChild(document.createTextNode(rest)); node.parentNode.replaceChild(frag,node); }
   });
@@ -1143,7 +1518,7 @@ function chatTableCsv(table){
     return (a && c.querySelectorAll("a").length===1 && a.textContent.trim()===t) ? a.getAttribute("href") : t; }));
   return chatCsv(rows[0]||[], rows.slice(1));
 }
-// The finished answer: links on facilitator names, a download bar under each table,
+// The finished answer: links on names, a download bar under each table,
 // buttons for any files, and Copy.
 function chatFinish(turn, t){
   const b=turn.querySelector(".chat-msg.bot");
@@ -1174,34 +1549,40 @@ function chatFinish(turn, t){
     turn.appendChild(acts);
   }
 }
-// Three opening questions, each on something The Learnability cannot see from inside:
-// who to contact first, where one relationship reaches many, and a list to take away.
+// Five opening questions, chosen from what the person is trying to decide: one
+// overview, one per course of action, and one comparison of the courses.
 const CHAT_STARTERS=[
+  ["Understand the field","The big picture of California's facilitators in this data",
+   "Give me the big picture of California's independent facilitators in this data. What patterns stand out, where do network and relevance to tutoring overlap, which regional centers stand out once you compare them on rates, and what are the distinct ways I could approach outreach?"],
   ["Who to contact first","Top Hot leads, one per organisation, with contact details",
    "Which facilitators should I reach out to first? Show the top 10 Hot leads, one per organisation, with the main reason each one scores well, and their email and phone number."],
-  ["Biggest networks","Organisations where one relationship reaches several facilitators",
-   "Which organisations list more than one facilitator? Show them with how many facilitators each has, how many of those say they work with school-age kids, and an email I can use."],
-  ["Outreach list as a spreadsheet","Hot and Warm leads who say they work with school-age kids",
-   "Make me a spreadsheet of every Hot and Warm facilitator who says they work with school-age kids, with their contact details and talking points."]
+  ["Reach many through one","Organisations where one relationship reaches several facilitators",
+   "Which organisations list more than one facilitator? Show them with how many facilitators each has, how many of those say they work with school-age kids, and an email I can use. Then say which three I should approach first and why."],
+  ["Start where the fit is clearest","Facilitators who say they work with school-age kids",
+   "Who are the facilitators whose own profile makes the clearest case for tutoring? Show the top 10 by lead score who say they serve school-age kids and have special-ed or IEP experience, with the quote behind it and their email."],
+  ["Compare the ways in","Organisations first, top scores first, or school-age first: the numbers",
+   "Compare the ways I could spend my first 20 contacts: the largest organisations first, the highest lead scores first, or facilitators who say they serve school-age kids first. Do the math for each, give the pros and cons, and say what it comes down to."]
 ];
 // Questions about whichever facilitator is open in the panel. A chip shows only when
-// the data can answer it for that facilitator.
+// the data can answer it for that facilitator. They ask for reasoning, not only facts.
 const CHAT_ABOUT=[
+  ["Why contact",()=>true,
+   "Should I contact {n}? Give the case for, the case against and what would tip it, each tied to a fact or a quote from their profile."],
   ["Call prep",()=>true,
    "Prepare me for a call with {n}: who they are, why they score the way they do, and the talking points with the exact quote behind each one."],
-  ["Why this tier",()=>true,
-   "Why is {n} in this tier? Show every point in the score with its rule and the quote behind it."],
-  ["Colleagues",x=>x.org_size>1,
-   "Who else is listed under the same organisation as {n}? Show each one with their tier, lead score and contact details."],
-  ["Similar leads nearby",x=>x.rcs.length>0,
-   "Which other Hot or Warm facilitators ticked the same regional centers as {n}? Show up to 10, one per organisation, with contact details."],
+  ["Reach",x=>x.org_size>1,
+   "What does one relationship with {n} reach? Show everyone listed under the same organisation with their tier, lead score and whether they say they serve school-age kids, and who there I should contact first."],
+  ["Worth",x=>(x.org_kids||0)>0,
+   "What could a relationship with {n} be worth in a year? Show the revenue estimate with its assumptions, and how it changes if half as many families sign up."],
+  ["Similar nearby",x=>x.rcs.length>0,
+   "Which other Hot or Warm facilitators ticked the same regional centers as {n}? Show up to 10, one per organisation, with contact details, and say which are most like them."],
   ["Contact details",x=>!!(x.email||x.phone||x.web||(x.social||[]).length),
    "Give me every way I hold to contact {n}: email, phone, website, social accounts and the directory profile link."]
 ];
-function chatSelOrg(){ try{ return SEL ? DATA.find(x=>x.id===SEL)||null : null; }catch(e){ return null; } }
+function chatSelOrg(){ try{ const d=document.getElementById("drawer"); return (SEL && d && d.classList.contains("open")) ? DATA.find(x=>x.id===SEL)||null : null; }catch(e){ return null; } }
 function chatPaintCtx(){
   const el=document.getElementById("chatCtx"); if(!el) return;
-  const d=document.getElementById("drawer"), i=(d&&d.classList.contains("open"))?chatSelOrg():null;
+  const i=chatSelOrg();
   const key=i?i.id:""; if(el.dataset.k===key) return; el.dataset.k=key;
   el.innerHTML=""; el.classList.toggle("on",!!i); if(!i) return;
   const lab=document.createElement("span"); lab.innerHTML="About <b>"+esc(i.name)+"</b>:"; el.appendChild(lab);
@@ -1212,17 +1593,83 @@ function chatPaintCtx(){
 // overlap. Whichever one was used last sits on top.
 function chatFront(on){ document.body.classList.toggle("chat-front",!!on); }
 function chatAskAbout(){ chatOpen(); chatFront(true); chatPaintCtx(); const t=document.getElementById("chatInput"); if(t && !chatPhone()) t.focus(); }
+function chatToMap(){
+  if(chatPhone()) chatClose();                          // the chat covers the map on a phone
+  if(document.body.classList.contains("tmode")) document.querySelector('.vtab[data-v="map"]').click();
+  chatFront(false);
+}
 // Opens a facilitator named in an answer.
 function chatOpenLead(id){
   if(!DATA.some(x=>x.id===id)) return;
-  if(chatPhone()) chatClose();                          // the chat covers the map on a phone
-  if(document.body.classList.contains("tmode")) document.querySelector('.vtab[data-v="map"]').click();
-  chatFront(false); openDrawer(id);
+  chatToMap(); openDrawer(id);
 }
+
+/* ---------- group cards: a regional center, or an organisation with several facilitators ----------
+   Built in the page from the records already loaded: no lookup and no call to the AI
+   service. A card carries sums, shares and medians of facts the site already shows. */
+function chatGroupOpen(){
+  try{ const d=document.getElementById("drawer"), e=d.classList.contains("open")&&d.querySelector("[data-groupcard]");
+    return e?{kind:e.dataset.kind, key:e.dataset.groupcard, name:e.dataset.name}:null; }catch(e){ return null; }
+}
+function chatGroupZoom(kind,key){
+  const {x0,x1,sz}=chatStrip(), pad={paddingTopLeft:[x0+20,30], paddingBottomRight:[sz.x-x1+20,30]};
+  if(kind==="rc"){ const r=SUM.regional_centers[key], d=0.55; MAP.fitBounds([[r.lat-d,r.lon-d*1.2],[r.lat+d,r.lon+d*1.2]],pad); return; }
+  const pts=DATA.filter(x=>x.org_key===key && x.lat!=null).map(x=>[x.lat,x.lon]);
+  if(pts.length) MAP.fitBounds(L.latLngBounds(pts).pad(0.3),Object.assign({maxZoom:10},pad));
+}
+function openGroupCard(kind,key,zoom){
+  const rc=kind==="rc"?SUM.regional_centers[key]:null;
+  const H=(rc?DATA.filter(x=>x.rcs.includes(key)):DATA.filter(x=>x.org_key===key))
+    .sort((a,b)=>TIER_RANK[liveTier(b)]-TIER_RANK[liveTier(a)]||b.score-a.score||a.name.localeCompare(b.name));
+  if(!H.length || (kind==="rc"&&!rc)) return;
+  const name=rc?rc.name:(H[0].account||H[0].org||H[0].name);
+  const med=a=>{ const v=a.map(x=>x.score).sort((x,y)=>x-y), m=v.length>>1; return v.length?(v.length%2?v[m]:(v[m-1]+v[m])/2):null; };
+  const st=a=>({n:a.length, hot:a.filter(x=>x.tier==="Hot").length, kids:a.filter(x=>x.pts.school).length, email:a.filter(x=>x.email).length, org:a.filter(x=>x.org_size>1).length, med:med(a)});
+  const S=st(H), C=st(DATA), pc=(v,n)=>n?(Math.round(1000*v/n)/10)+"%":"–";
+  const row=(v,l,c)=>`<b>${v}</b><span>${l}${c?` <i>· all facilitators: ${c}</i>`:""}</span>`;
+  const emails=[...new Set(H.map(x=>x.email).filter(Boolean))], web=(H.find(x=>x.web)||{}).web;
+  SEL=null;
+  document.getElementById("dbody").innerHTML=`
+    <div data-groupcard="${esc(key)}" data-kind="${kind}" data-name="${esc(name)}"></div>
+    <div class="dname">${esc(name)}</div>
+    <div class="dorg">${rc?"Regional center · office in "+esc(rc.city)+" (approx.) · ticked by "+S.n+" facilitators":"Organisation · "+S.n+" facilitators listed · one relationship reaches all of them"}</div>
+    <div class="dsec"><h4>${rc?"This regional center":"This organisation"} in numbers</h4><div class="gstat">
+      ${row(S.n,rc?"facilitators ticked it · "+pc(S.n,C.n)+" of all "+C.n:"facilitators listed under it","")}
+      ${row(S.hot,"Hot · "+pc(S.hot,S.n)+" of them",pc(C.hot,C.n))}
+      ${row(S.kids,"say they serve school-age kids · "+pc(S.kids,S.n),pc(C.kids,C.n))}
+      ${row(S.email,"with an email · "+pc(S.email,S.n),pc(C.email,C.n))}
+      ${rc?row(S.org,"in an organisation with several facilitators · "+pc(S.org,S.n),pc(C.org,C.n)):""}
+      ${row(S.med==null?"–":S.med,"median lead score",C.med==null?"":String(C.med))}
+    </div></div>
+    ${rc?"":`<div class="dsec"><h4>Contact</h4><div class="kv">
+      ${emails.length?`<div class="k">Email</div><div>${emails.slice(0,6).map(e=>`<a href="mailto:${esc(e)}">${esc(e)}</a>`).join("<br>")}</div>`:""}
+      ${web?`<div class="k">Website</div><div><a href="${esc(web)}" target="_blank" rel="noopener">${esc(web.replace(/^https?:\/\//,"").slice(0,40))}</a></div>`:""}
+      ${!emails.length&&!web?`<div class="k">–</div><div>No shared email or website on their profiles.</div>`:""}</div></div>`}
+    <div class="dsec"><h4>Its facilitators · by tier, then lead score</h4><div id="grpList">${H.map(x=>{const t=liveTier(x);return `<div class="li" data-id="${x.id}">
+      <div class="sc bg-${t}">${x.score}</div><div><div class="nm">${esc(x.name)}</div><div class="sub">${esc([rc&&x.org&&x.org!==x.name?x.org:"",x.city||"",x.pts.school?"says school-age kids":""].filter(Boolean).join(" · "))}</div></div></div>`;}).join("")}</div></div>
+    <div class="dsec"><button class="iconbtn" id="grpZoom">Zoom to this area on the map</button> <button class="iconbtn" id="grpAsk" title="Ask the chat about this ${rc?"regional center":"organisation"}">&#10022; Ask</button>${rc?` <button class="iconbtn" id="grpFilter" title="Show only these facilitators in the list and on the map">Filter the list</button>`:""}</div>`;
+  const d=document.getElementById("drawer"); d.classList.add("open"); d.scrollTop=0;
+  document.getElementById("grpList").onclick=e=>{ const r=e.target.closest("[data-id]"); if(r) openDrawer(r.dataset.id); };
+  document.getElementById("grpZoom").onclick=()=>chatGroupZoom(kind,key);
+  document.getElementById("grpAsk").onclick=()=>{ chatOpen(); chatAsk(rc
+    ?"Give me the picture for the "+name+": how its facilitators compare with the rest on tier, school-age kids and contact details, which of them stand out, and who I should contact first."
+    :"Give me the picture for "+name+": who is listed there, how many say they serve school-age kids, what one relationship would reach, and who I should contact first."); };
+  const gf=document.getElementById("grpFilter"); if(gf) gf.onclick=()=>{ F.rc=key; document.getElementById("rcSel").value=key; render(); };
+  render();
+  if(zoom) chatGroupZoom(kind,key);
+}
+function chatOpenGroup(kind,key){ chatToMap(); openGroupCard(kind,key,true); }
+
 function chatWelcome(){
   chatLogEl().innerHTML="";
   const d=chatAdd("chat-welcome",'<div class="chat-hello">Ask the data</div>'+
-    '<div class="chat-sub">'+DATA.length.toLocaleString()+' California independent facilitators from the SDP Network directory: lead scores, the quote behind every point, organisations and contact details. Open a facilitator to ask about them directly.</div>');
+    '<div class="chat-sub">'+DATA.length.toLocaleString()+' California independent facilitators from the SDP Network directory: who to contact first, which organisations reach the most, and what each way of starting would reach. Open a facilitator to ask about them directly.</div>');
+  const g1=document.createElement("div"); g1.className="chat-grp"; g1.textContent="New here?"; d.appendChild(g1);
+  const intro=document.createElement("div"); intro.className="chat-intro";
+  [["about","What is this tool?"],["howto","How do I use it?"],["sources","Where does the data come from?"]].forEach(([k,lab])=>{
+    const b=document.createElement("button"); b.type="button"; b.textContent=lab; b.onclick=()=>chatInstant(k); intro.appendChild(b); });
+  d.appendChild(intro);
+  const g2=document.createElement("div"); g2.className="chat-grp"; g2.textContent="Explore the leads"; d.appendChild(g2);
   const chips=document.createElement("div"); chips.className="chat-starters";
   CHAT_STARTERS.forEach(([title,sub,q])=>{
     const b=document.createElement("button"); b.type="button";
@@ -1235,9 +1682,9 @@ function chatWelcome(){
 }
 
 /* ---------- instant answers ----------
-   A fixed table written straight from the data with no call to the AI service:
-   immediate, exact, and free. It joins the conversation like any other answer, so
-   follow-up questions can build on it. */
+   Written by the page straight from the data or from fixed text, with no call to the
+   AI service: immediate, exact, and free. Each joins the conversation like any other
+   answer, so follow-up questions can build on it. */
 const chatN=n=>Math.round(n||0).toLocaleString();
 const chatCut=(t,n)=>{ t=(t||"").replace(/\s+/g," ").trim(); return t.length>n?t.slice(0,n-1).trimEnd()+"…":t; };
 const chatCell=v=>(v==null||v==="")?"—":(""+v).replace(/\|/g,"/").replace(/\s+/g," ").trim();
@@ -1247,15 +1694,83 @@ function chatMdTable(head, rows){
 }
 function chatMdRegional(){
   const rows=chatRcRows("facilitators");
-  return ["**"+DATA.length+" facilitators** across "+rows.length+" regional centers. Most ticked first:","",
+  return {files:[], md:["**"+DATA.length+" facilitators** across "+rows.length+" regional centers. Most ticked first:","",
     chatMdTable(["Regional center","Office","Facilitators","Hot","Warm","Cold"], rows.map(r=>[r.full_name, r.office_city, chatN(r.facilitators), chatN(r.hot), chatN(r.warm), chatN(r.cold)])),
-    "",CHAT_RC_NOTE+" Source: The SDP Network directory, fetched "+SUM.fetched+"."].join("\n");
+    "",CHAT_RC_NOTE+" Source: The SDP Network directory, fetched "+SUM.fetched+"."].join("\n")};
+}
+// The list on the left, in its current order and under its current filters.
+function chatMdRanking(){
+  const rows=filtered().sort((a,b)=>TIER_RANK[liveTier(b)]-TIER_RANK[liveTier(a)]||b.score-a.score||a.name.localeCompare(b.name)), top=rows.slice(0,25), fw=chatFilterWords();
+  rows.forEach(chatSeen);
+  if(!rows.length) return {files:[], md:"No facilitator passes the filters set on the left, so there is nothing to rank. Loosen a filter and try again."};
+  const moved=rows.some(x=>liveTier(x)!==x.tier);
+  const md=rows.length+" facilitator"+(rows.length===1?"":"s")+(fw.length?" pass the filters on the left ("+fw.join("; ")+")":" in all")+", ranked by tier, then lead score."+
+    (rows.length>top.length?" The top "+top.length+" are below; the file holds all "+rows.length+" with contact details and talking points.":" The file holds them with contact details and talking points.")+"\n\n"+
+    chatMdTable(["#","Name","Organisation","Tier","Lead score","City","Email"], top.map((x,k)=>[k+1,x.name,x.org&&x.org!==x.name?x.org:"",liveTier(x),x.score,x.city,x.email]))+
+    (moved?"\n\nTiers here include the outreach marks saved in this browser.":"");
+  return {md, files:[{name:"facilitator-ranking.csv", rows:rows.length, tool:"make_facilitators_file", input:Object.assign({file_name:"facilitator-ranking"}, rows.length===DATA.length?{}:{_ids:rows.map(x=>x.id.slice(0,8))})}]};
+}
+// Who else is near one facilitator, by the ZIP on each profile.
+const chatKm=(a,b)=>{ const r=Math.PI/180, dl=(b.lat-a.lat)*r, dn=(b.lon-a.lon)*r, h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2; return 12742*Math.asin(Math.sqrt(h)); };
+function chatMdNearby(x){
+  if(!x) return {files:[], md:"Open a facilitator first, then press Nearby."};
+  const parts=[], peers=DATA.filter(y=>y.id!==x.id && x.org_key && y.org_key===x.org_key).sort((a,b)=>b.score-a.score);
+  if(x.loc==="zip" && x.lat!=null){
+    const KM=40, near=DATA.filter(y=>y.id!==x.id && y.loc==="zip" && y.lat!=null).map(y=>({y,d:chatKm(x,y)})).filter(o=>o.d<=KM).sort((a,b)=>a.d-b.d), show=near.slice(0,15);
+    show.forEach(o=>chatSeen(o.y));
+    parts.push(near.length?"**"+near.length+" other facilitator"+(near.length===1?"":"s")+" within "+KM+" km of "+x.name+"**"+(x.city?" ("+x.city+")":"")+(near.length>show.length?", nearest "+show.length+" shown":"")+":\n\n"+
+      chatMdTable(["Name","Organisation","Tier","Lead score","City","Distance"], show.map(o=>[o.y.name,o.y.org&&o.y.org!==o.y.name?o.y.org:"",o.y.tier,o.y.score,o.y.city,(Math.round(o.d*10)/10).toFixed(1)+" km"]))
+      :"No other facilitator has a ZIP within "+KM+" km of "+x.name+".");
+  }else{
+    const same=DATA.filter(y=>y.id!==x.id && y.rcs.some(r=>x.rcs.includes(r))).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name)), show=same.slice(0,15);
+    show.forEach(chatSeen);
+    parts.push(x.name+" has no ZIP on their profile, so distances cannot be measured. "+(same.length?"**"+same.length+" other facilitators ticked at least one of the same regional centers**; the "+show.length+" with the highest lead scores:\n\n"+
+      chatMdTable(["Name","Organisation","Tier","Lead score","City"], show.map(y=>[y.name,y.org&&y.org!==y.name?y.org:"",y.tier,y.score,y.city])):"Nobody else ticked the same regional centers."));
+  }
+  if(peers.length){ peers.forEach(chatSeen); parts.push("**Listed under the same organisation** ("+(x.account||x.org)+"): "+peers.slice(0,16).map(y=>y.name).join(", ")+"."); }
+  parts.push("Distances are between the centres of the ZIP codes on each profile, not street addresses. Many facilitators work by phone or video, so nearby is a guide to who shares a region, not to who they serve.");
+  return {md:parts.join("\n\n"), files:[]};
+}
+function chatMdAbout(){
+  const t=SUM.tiers||{}, orgs=chatOrgRows({}).length;
+  return {files:[], md:"**The Facilitator Lead Map** shows California's "+DATA.length+" independent facilitators from the public SDP Network directory, for deciding who The Learnability should contact first.\n\n"+
+    "Independent facilitators help families in the Self-Determination Program plan and manage their services, so one facilitator who knows about tutoring can pass it on to many families. For each facilitator the map brings together:\n"+
+    "- **Network**: how many families one relationship is likely to reach. "+orgs+" organisations list more than one facilitator.\n"+
+    "- **Relevance**: what their own profile says, such as serving school-age kids ("+chatN(SUM.trait_counts.school)+" say so) or special-ed and IEP experience, each with the quote behind it.\n"+
+    "- **Readiness and reach**: regional centers ticked, recent training, whether they say they are taking clients.\n"+
+    "- **Contact details**: email, phone, website, social accounts and the directory profile.\n"+
+    "- **A lead score and tier**: "+chatN(t.Hot)+" Hot, "+chatN(t.Warm)+" Warm and "+chatN(t.Cold)+" Cold, with every point of the score shown.\n\n"+
+    "**How to use them:** filter and rank on the left, open a facilitator for talking points and contact details, then ask here what it means for your outreach, for example which organisations to approach first, or how organisations-first compares with top-scores-first over 20 contacts.\n\n"+
+    "What it is not: it holds no caseloads and no record of who has referred anyone, and it sees only what each facilitator wrote on their profile. Treat it as a way to build a first-contact list, then learn from the replies.\n\n"+
+    "This chat answers from the same data. Ask in plain English, for example “Which Hot leads list Spanish and have an email?”"};
+}
+function chatMdHowTo(){
+  return {files:[], md:"**How to use the Facilitator Lead Map**\n\n"+
+    "1. **Filter and rank (left panel).** Search by name, organisation, city or bio, then narrow by tier, regional center, language, fit traits or target community. The list is ranked by tier, then lead score. The Table tab shows the same facilitators with every column sortable.\n"+
+    "2. **Read the map.** Each dot is a facilitator at the centre of their ZIP code: red is Hot, amber is Warm, grey is Cold, and a bigger dot is a higher lead score. Diamonds are regional center offices.\n"+
+    "3. **Open a facilitator.** Click one in the list, on the map or in the table. The panel shows talking points with the quote behind each, the score breakdown, contact details, and a place for your own outreach status and notes.\n"+
+    "4. **Ask here.** Type or speak a question, or use the shortcuts that appear above the box when a facilitator is open. Tables can be downloaded, long lists come as spreadsheets, and a name in an answer opens that facilitator, organisation or regional center.\n\n"+
+    "Tip: “See the full ranking in the chat” above the list gives everything that passes your filters as a table with a spreadsheet."};
+}
+function chatMdSources(){
+  const rows=Object.values(SUM.sources||{}).map(v=>[chatMdLink(String(v.label).split(" — ")[0],v.url), (String(v.label).split(" — ")[1]||"").replace(/`/g,""), v.note]);
+  return {files:[], md:"Everything here is built from public sources. The directory was read on "+SUM.fetched+" and the site last built on "+SUM.built+": "+chatN(SUM.raw_listings)+" listings, merged into "+DATA.length+" facilitators.\n\n"+
+    chatMdTable(["Source (links to it)","What it is","How it is used"],rows)+
+    "\n\n**What is taken as written and what is worked out**\n"+
+    "- As written on each profile: name, organisation, contact details, regional centers ticked, languages, rate, training date, and every quote.\n"+
+    "- Worked out by this tool: the lead score and tier (weights are judgement), which facilitators share an organisation (same email domain or business name), points matched by keyword in the bio, and the place on the map (centre of the ZIP).\n"+
+    "- Not held: caseloads, client counts, or who has referred anyone."};
 }
 const CHAT_INSTANT={
-  regional:{q:()=>"Leads by regional center", step:"From the regional center counts", md:chatMdRegional}
+  about:{q:()=>"What is this tool?", step:"About the Facilitator Lead Map", md:chatMdAbout},
+  howto:{q:()=>"How do I use it?", step:"About the Facilitator Lead Map", md:chatMdHowTo},
+  sources:{q:()=>"Where does the data come from?", step:"From the data’s source list", md:chatMdSources},
+  ranking:{q:()=>"Full ranking for my filters on the left", step:"From the ranked list", md:chatMdRanking},
+  regional:{q:()=>"Leads by regional center", step:"From the regional center counts", md:chatMdRegional},
+  nearby:{q:n=>n+": facilitators nearby", step:"From the map's dots", md:chatMdNearby, needs:true}
 };
 function chatInstant(kind, i){
-  const K=CHAT_INSTANT[kind]; if(!K) return;
+  const K=CHAT_INSTANT[kind]; if(!K || (K.needs && !i)) return;
   chatOpen(true); chatFront(true);
   if(chatBusy) return;                                  // still answering the last question
   chatShowHist(false);
@@ -1263,7 +1778,7 @@ function chatInstant(kind, i){
   const conv=chatConv;
   if(!conv.turns.length) chatLogEl().innerHTML="";       // clear the welcome screen
   if(i) chatSeen(i);
-  const q=K.q(i?i.name:""), a=K.md(i), l=chatLogEl();
+  const q=K.q(i?i.name:""), made=K.md(i), a=made.md, l=chatLogEl();
   const top=el=>{ l.scrollTop+=el.getBoundingClientRect().top-l.getBoundingClientRect().top-8; };
   // Asked already in this conversation and nothing changed: show that answer again.
   const was=conv.turns.find(t=>t.q===q&&t.a===a), old=was&&[...l.querySelectorAll(".chat-msg.user")].filter(e=>e.textContent===q).pop();
@@ -1272,7 +1787,7 @@ function chatInstant(kind, i){
   const turn=chatAdd("chat-turn");
   const s=document.createElement("div"); s.className="chat-step"; s.textContent=K.step; turn.appendChild(s);
   const b=document.createElement("div"); b.className="chat-msg bot"; b.innerHTML=chatMarkdown(a); turn.appendChild(b);
-    const t={q, a, steps:[K.step], files:[], nolink:!!i};
+  const t={q, a, steps:[K.step], files:made.files||[]};
   conv.turns.push(t); if(!conv.title) conv.title=q;
   chatMessages.push({role:"user",content:q},{role:"assistant",content:a});
   chatFinish(turn,t); chatSaveConv(); chatPaintTitle();
@@ -1290,7 +1805,7 @@ function chatHistWrite(h){
 }
 function chatSaveConv(){
   if(!chatConv||!chatConv.turns.length) return;
-  chatConv.ts=Date.now(); chatConv.orgs=[...chatOrgIds.entries()].slice(-400);
+  chatConv.ts=Date.now(); chatConv.orgs=[...chatOrgIds.entries()].slice(-600);
   const h=chatHist().filter(c=>c.id!==chatConv.id); h.unshift(chatConv);
   chatHistWrite(h.slice(0,CHAT_HIST_MAX)); LS.set("chatCur",chatConv.id);
 }
@@ -1389,13 +1904,15 @@ function chatSetBusy(b){
 async function chatAsk(text){
   text=(text||"").trim();
   if(!text||chatBusy) return;
-  chatShowHist(false);
+  chatOpen(true); chatFront(true); chatShowHist(false);
   if(!chatConv) chatNewConv();
   const conv=chatConv;
   if(!conv.turns.length) chatLogEl().innerHTML="";       // clear the welcome screen
   chatAdd("chat-msg user").textContent=text;
   const turnStart=chatMessages.length;
-  chatMessages.push({role:"user", content:text});
+  const scr=chatSelOrg(); if(scr) chatSeen(scr);          // the open facilitator can be named in the answer
+  // The question travels with a one-line note of what is on screen. Only the question is saved.
+  chatMessages.push({role:"user", content:[{type:"text",text},{type:"text",text:chatScreenNote()}]});
   chatSetBusy(true);
   const turn=chatAdd("chat-turn");
   const step=document.createElement("div"); step.className="chat-step live"; step.textContent="Thinking"; turn.appendChild(step);
@@ -1420,7 +1937,7 @@ async function chatAsk(text){
   const relay=true;
   const client=new Anthropic({apiKey:"none", baseURL:CHAT_RELAY_URL, dangerouslyAllowBrowser:true,
                               defaultHeaders:{"x-chat-tool":CHAT_TOOL_NAME, "x-chat-conversation":conv.id}});
-  const params={model:CHAT_MODEL, max_tokens:16000, system:chatSystemPrompt(), tools:CHAT_TOOLS,
+  const params={model:CHAT_MODEL, max_tokens:16000, system:chatSystemFor(conv), tools:CHAT_TOOLS,
     cache_control:{type:"ephemeral"}, messages:chatMessages};
   const api=client.messages;
   let bubble=null, done="", shown="", retries=0, ok=false, dropped=false;
@@ -1513,12 +2030,13 @@ function initChatResize(){
 function initChat(){
   const $=id=>document.getElementById(id);
   CHAT_TOOLS=chatBuildTools();
+  chatMicInit();
   $("chatBtn").onclick=()=>$("chatPanel").classList.contains("open")?chatClose():chatOpen();
   $("chatClose").onclick=chatClose;
   new MutationObserver(()=>{ chatDock(); chatPaintCtx(); }).observe($("drawer"),{attributes:true,attributeFilter:["class"]});
   // A newly opened facilitator comes to the front; so does whichever panel is clicked.
   let frontKey="";
-  new MutationObserver(()=>{ chatPaintCtx(); const k=$("drawer").classList.contains("open")?(SEL||""):""; if(k!==frontKey){ frontKey=k; if(k) chatFront(false); } })
+  new MutationObserver(()=>{ chatPaintCtx(); const g=chatGroupOpen(), k=$("drawer").classList.contains("open")?(SEL||(g?g.kind+":"+g.key:"")):""; if(k!==frontKey){ frontKey=k; if(k) chatFront(false); } })
     .observe($("dbody"),{childList:true});
   $("drawer").addEventListener("pointerdown",()=>chatFront(false),true);
   $("chatPanel").addEventListener("pointerdown",()=>chatFront(true),true);
@@ -1554,12 +2072,13 @@ function initChat(){
     const tb=e.target.closest(".chat-tblbtn");
     if(tb){ const w=tb.parentElement.previousElementSibling, t=w&&w.querySelector("table");
       if(t) chatSaveBlob(chatTableCsv(t),"table-"+new Date().toISOString().slice(0,10)+".csv"); return; }
-    const o=e.target.closest(".chat-org"); if(o) chatOpenLead(o.dataset.id);
+    const o=e.target.closest(".chat-org"); if(!o) return;
+    if(o.dataset.g) chatOpenGroup(o.dataset.g,o.dataset.key); else chatOpenLead(o.dataset.id);
   });
   // Buttons elsewhere on the page that open the chat.
   document.addEventListener("click",e=>{
     const a=e.target.closest("[data-chat]"); if(!a) return; e.preventDefault();
-    if(a.dataset.chat==="about") chatAskAbout(); else chatInstant(a.dataset.chat);
+    if(a.dataset.chat==="about") chatAskAbout(); else chatInstant(a.dataset.chat, a.dataset.chat==="nearby"?chatSelOrg():null);
   });
 }
 
