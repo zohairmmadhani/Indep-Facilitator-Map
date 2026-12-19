@@ -91,9 +91,22 @@ The map has a chat panel on the right (**✦ Ask the data**). Ask in plain Engli
 "who should I contact first in Orange County?", "which organisations list several
 facilitators?", "make me a spreadsheet of Hot leads with an email".
 
-- **Grounded.** The AI model never sees the whole dataset. It picks from a short menu
-  of lookups (search, count, one facilitator, organisations, regional centers,
-  overview, two file builders) that run in the page and return only the rows asked for.
+- **Grounded facts, then advice.** The AI model picks from a short menu of lookups
+  that run in the page: search, count, one facilitator, organisations, regional
+  centers, overview, two file builders, a revenue calculator, an outreach-route model
+  (organisations first / top scores first / school-age first), a whole-dataset digest
+  for "what patterns do you see" questions, and an exact calculator. Every name and
+  number comes from a lookup. On top of that it reasons like an adviser (what to do
+  first, what the numbers mean) and says plainly when something is its judgment or an
+  assumption rather than a fact in the data.
+- **Knows what is on screen.** Each question carries a one-line note of the filters,
+  the map view and the open facilitator, so "these", "here" and "this one" work.
+- **Names link.** A facilitator's name opens them on the map; a regional center or a
+  multi-facilitator organisation opens a summary card with its members.
+- **New here?** The welcome screen has three instant answers (what the tool is, how to
+  use it, where the data comes from) that need no AI, plus five starter questions.
+- **Voice.** A microphone button dictates a question where the browser supports it
+  (Chrome, Edge, Safari). It is hidden elsewhere.
 - **No setup, no key in this repo.** Questions go through the shared relay
   (`br-demand-mapper-chat…workers.dev`, label `if-lead-map`), which holds the API key
   and records each question and answer. The page says so on the welcome screen.
@@ -112,7 +125,9 @@ floating window: a **✦ Ask the data** button bottom-right opens it; drag the t
 to move it and the left or top edge to resize it. The sheet itself is unchanged. It
 uses the sheet's own rows, including the revenue estimate from the three yellow
 numbers, and is labelled `if-lead-sheet` in the relay's logs. A name in an answer jumps
-to that row. The button only appears on the published site. The code sits in
+to that row, and a regional center or organisation name filters the sheet to its
+rows. It has the same lookups, welcome screen and microphone as the map's chat. The
+button only appears on the published site. The code sits in
 `web/sheet_app.html` under the same `Chat window ("Ask the data")` heading.
 
 ### Outreach tracking (the "engagement" half of the tiers)
